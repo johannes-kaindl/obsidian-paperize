@@ -412,12 +412,15 @@ const SHOTS: Shot[] = [
         return true;
       `);
       // Mit dem Schema {title} fragt das Plugin vor dem Ersetzen (seit Welle 22): wie ein Nutzer ersetzen, danach erscheint die Notice.
-      await pollUntil<boolean>(
+      // Die Rückfrage muss kommen: das erste Exportieren hat `PDF_DEGRADATION` angelegt. Bleibt sie aus, wurde nicht ersetzt und die Notice
+      // unten gehört zu einem anderen Lauf; das Ergebnis des Wartens zählt deshalb, nicht nur der Klick.
+      const ersetzt = await pollUntil<boolean>(
         cdp,
         `const k = [...document.querySelectorAll(".modal-container .modal-button-container button")]; if (!k.length) return null; k[k.length - 1].click(); return true;`,
         5_000,
         150,
       );
+      if (!ersetzt) console.log('      · WARNUNG: keine Ersetzen-Rückfrage erschienen, die Notice gehört womöglich nicht zu diesem Export');
       const notice = await pollUntil<string>(
         cdp,
         'const t = [...document.querySelectorAll(".notice")].map((n) => n.textContent.trim()).filter((t) => /simplified|vereinfacht/i.test(t)).join(" | "); return t || null;',
