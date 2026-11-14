@@ -155,6 +155,10 @@ Drei Prüfpunkte für den Ausgabemodus „Share“ (Kit-Baustein `share-export`,
 
 Gegenproben: Mit `if (!clear && false) return;` im vendorten Baustein (Keep löscht trotzdem) wurde H1 rot, H2 und H3 blieben grün. Mit „alles ist fremd“ und „Rückfrage verneint immer“ wurden H2 und H3 rot. Zurückgesetzt per `git checkout` der Datei (sie trug keine eigenen Änderungen); danach 41 von 41 grün.
 
+## K · Mermaid in Callout und Zitat, Bild im Desktop-PDF
+
+`Mermaid-Rahmen.md` trägt je ein Mermaid-Diagramm in einem Callout und in einem Zitat und das PNG der Fixture (120×80). **K1** (Vektor-Weg): der Quelltext steht lesbar im PDF, beide Fences, «graph LR» zweimal (das PDF zeichnet kein Mermaid, J1). **K2** (echter Druck, `ladePluginFrisch`): Chromium zeichnet beide Diagramme, die vier Knotenbeschriftungen stehen als Text im PDF, der Quelltext «graph LR» nicht, und das PNG steht genau einmal als Rasterbild (`pdfimages`; ein nicht geladenes Bild druckt Chromium als Symbol 14×16 und zählt nicht). Mit `--keep` gehen die PDFs nach `$SMOKE_KEEP_DIR`. Stand 2026-11-14 (Obsidian 1.15.1, Port 9758): 50/50 grün; die Mutationsprobe (Einbetten der Bilder abgeschaltet) steht im Bericht der Welle 34.
+
 ## Desktop-Weg (Chromium, `<webview>.printToPDF`)
 
 Der Treiber `gui-smoke.ts` misst den Vektor-Weg: Er schaltet nach `bereiteInstanzVor` die Druck-Naht ab (`plugin.desktopPrint = null`), denn Chromium-PDFs sind komprimiert und tragen kein `(…) Tj` im Klartext. Seit 2026-11-09 sind das 46 Punkte (D6 kam dazu, Formel mit LaTeX-Quelle im PDF); seit 2026-11-08 waren es 45: die 41 bisherigen, dazu A4 (drei Export-Befehle), I1 (Druck wirft: PDF im einfachen Stil, Notice nennt es), I2 (Abbruch: kein Rückfall, keine Datei, nichts im DOM) und J1 (Mermaid am Vektor-Weg). Abschnitt I lädt das Plugin neu, um den echten Druck wiederzuhaben.

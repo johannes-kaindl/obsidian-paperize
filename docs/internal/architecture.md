@@ -4,7 +4,7 @@ Modul-Layout und Schnittstellen. Das Warum steht in `docs/internal/decisions.md`
 
 ## Schichten
 
-- `src/core/*` ist pure (kein Obsidian-Import, in Node/vitest testbar): Profile, Seiten-CSS und Befehlsliste des Desktop-Wegs (`desktop-print.ts`), Dateiname-Schema (`filename.ts`, ein Shim über das vendorte Kit-Modul), Frontmatter, Bildquellen (`image-source.ts`), Vorbereitung der Optionen (`prepare.ts`). `npm run check:pure` erzwingt das für `src/core` und `src/vendor`.
+- `src/core/*` ist pure (kein Obsidian-Import, in Node/vitest testbar): Profile, Seiten-CSS und Befehlsliste des Desktop-Wegs (`desktop-print.ts`), Dateiname-Schema (`filename.ts`, ein Shim über das vendorte Kit-Modul), Frontmatter, Zeitgrenze für Ladevorgänge (`image-source.ts`; die Weichen für Bildquellen und MIME-Typ kommen aus dem Kit, `vendor/kit/image-source`, das Einbetten der Bilder fürs Desktop-PDF aus `vendor/kit-obsidian/inline-images`), Vorbereitung der Optionen (`prepare.ts`). `npm run check:pure` erzwingt das für `src/core` und `src/vendor`.
 - `src/obsidian/*` ist die einzige Schicht mit Obsidian-API: `main.ts` (Befehle, Ribbon, Export-Ablauf, Rückfall), `export-desktop.ts` (Desktop-Weg), `output.ts` (Ausgabemodi, Zielpfad, `{version}`-Zählung), `settings.ts` (Settings-Tab), `export-progress.ts`, `help-row.ts`.
 - `src/i18n/strings.ts` trägt die EN/DE-Texte; die Sprachwahl kommt aus dem vendorten Kit-Modul `i18n.ts`.
 - `src/vendor/kit/` ist die vendorte pure Schicht, `src/vendor/kit-obsidian/` die Obsidian-gekoppelte. Beide sind Kopien mit Herkunftsstempel; den Stand nennen die `VENDOR.json`, die Konfiguration steht in `tools/kit-sync.json`.

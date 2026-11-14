@@ -50,7 +50,9 @@
  * Typen: `tsconfig.scripts.json` (im `gate` über `npm run typecheck:scripts`).
  */
 
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { spawnSync } from 'node:child_process';
+import { copyFileSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
@@ -118,6 +120,8 @@ const PUNKTE = [
   'I2 Abbruch: kein Rückfall, keine Datei, weder Druck-Host noch Render-Container noch Webview im DOM',
   'I3 Ältere Shell: Chromium unter 131 zeigt die Notice zu Seitenzahlen und Fußzeile, ein aktuelles Chromium nicht',
   'J1 Mermaid am Vektor-Weg: Der Quelltext steht im PDF, die Notiz bricht nicht ab',
+  'K1 Mermaid in Callout und Zitat am Vektor-Weg: der Quelltext steht lesbar im PDF',
+  'K2 Desktop-Weg: Mermaid in Callout und Zitat wird gezeichnet, das PNG ist eingebettet',
 ] as const;
 
 const bilanz = createBilanz({ punkte: PUNKTE });
@@ -991,6 +995,68 @@ async function pruefeDesktopWeg(cdp: Cdp, vaultDir: string): Promise<void> {
   finally { rmSync(muster, { force: true }); }
 }
 
+/** K — Mermaid in Callout und Zitat (Kit 0.86.0, `dom-to-ir`) und Bild im Desktop-PDF (Kit `inlineImages`).
+ *  Am Vektor-Weg bleibt der Fence ein Codeblock (J1): auch im Callout und im Zitat muss der Quelltext lesbar stehen (K1).
+ *  Am Desktop-Weg zeichnet Obsidian das Diagramm (`waitForMermaid`), und das Chromium-PDF trägt dessen Beschriftung als Text,
+ *  nicht den Quelltext «graph LR» (K2); das PNG der Fixture (120×80, `assets/probe.png`) steht genau einmal als Rasterbild (`pdfimages`, Poppler;
+ *  ein nicht geladenes Bild druckt Chromium als Symbol 14×16 und zählt nicht). `--keep`: die PDFs gehen nach `$SMOKE_KEEP_DIR`. */
+async function pruefeMermaidRahmen(cdp: Cdp, vaultDir: string, behalten: boolean): Promise<void> {
+  console.log('\nK · Mermaid in Callout und Zitat, Bild im Desktop-PDF');
+  await setSettings(cdp, { outputMode: 'nextToNote', filenameTemplate: '{title}' });
+  const ziel = join(vaultDir, 'Mermaid-Rahmen.pdf');
+  const rahmen = ['MARK-RAHMEN-H1', 'MARK-RAHMEN-ANFANG', 'MARK-RAHMEN-CTEXT', 'MARK-RAHMEN-ZITAT', 'MARK-RAHMEN-ENDE'];
+  const knoten = ['MARK-KNOTEN-A', 'MARK-KNOTEN-B', 'MARK-KNOTEN-C', 'MARK-KNOTEN-D'];
+  const bewahre = (name: string): void => {
+    if (!behalten || !existsSync(ziel)) return;
+    const dir = process.env.SMOKE_KEEP_DIR ?? join(tmpdir(), 'paperize-smoke-keep');
+    mkdirSync(dir, { recursive: true });
+    copyFileSync(ziel, join(dir, name));
+    console.log(`  behalten: ${join(dir, name)}`);
+  };
+  const K1 = 'K1 Mermaid in Callout und Zitat am Vektor-Weg: der Quelltext steht lesbar im PDF';
+  const K2 = 'K2 Desktop-Weg: Mermaid in Callout und Zitat wird gezeichnet, das PNG ist eingebettet';
+
+  try {
+    rmSync(ziel, { force: true });
+    await setzeDruck(cdp, 'null');
+    const notice = await exportNote(cdp, 'Mermaid-Rahmen.md');
+    if (!(await warteAufDatei(ziel))) { unmeasured(K1, `Gegenstand nicht erreicht: keine Datei · Notice: ${notice || '(keine)'}`); }
+    else {
+      const text = pdfText(readFileSync(ziel));
+      const fehlt = rahmen.filter((m) => !text.includes(m));
+      const quelle = ['A[MARK-KNOTEN-A] --> B[MARK-KNOTEN-B]', 'C[MARK-KNOTEN-C] --> D[MARK-KNOTEN-D]'].filter((z) => text.includes(z));
+      const kopf = text.split('graph LR').length - 1;
+      record(K1, fehlt.length === 0 && quelle.length === 2 && kopf === 2,
+        `Rahmentexte ${fehlt.length ? `FEHLEN: ${fehlt.join(', ')}` : 'alle da'} · Quellzeilen ${quelle.length}/2 · «graph LR» ${kopf}× (erwartet 2)`);
+    }
+    bewahre('Mermaid-Rahmen-Vektor.pdf');
+  } catch (e) { unmeasured(K1, (e as Error).message); }
+  finally { rmSync(ziel, { force: true }); }
+
+  try {
+    if (!(await ladePluginFrisch(cdp))) throw new Error('Plugin ließ sich nicht frisch laden: kein echter Druck');
+    const notice = await exportNote(cdp, 'Mermaid-Rahmen.md');
+    if (!(await warteAufDatei(ziel, 30_000))) { unmeasured(K2, `Gegenstand nicht erreicht: keine Datei nach 30 s · Notice: ${notice || '(keine)'}`); }
+    else {
+      const t = spawnSync('pdftotext', ['-layout', ziel, '-'], { encoding: 'utf8' });
+      const im = spawnSync('pdfimages', ['-list', ziel], { encoding: 'utf8' });
+      if (t.status !== 0 || im.status !== 0) { unmeasured(K2, 'pdftotext oder pdfimages (Poppler) nicht verfügbar'); }
+      else {
+        const text = t.stdout;
+        const fehlt = rahmen.filter((m) => !text.includes(m));
+        const gezeichnet = knoten.filter((k) => text.includes(k)).length;
+        const quelltext = text.includes('graph LR');
+        const zeilen = im.stdout.split('\n').slice(2).map((z) => z.trim().split(/\s+/)).filter((c) => c[2] === 'image');
+        const probe = zeilen.filter((c) => c[3] === '120' && c[4] === '80').length;
+        record(K2, fehlt.length === 0 && gezeichnet === knoten.length && !quelltext && probe === 1,
+          `Rahmentexte ${fehlt.length ? `FEHLEN: ${fehlt.join(', ')}` : 'alle da'} · Knotenbeschriftung ${gezeichnet}/${knoten.length} · Quelltext «graph LR» ${quelltext ? 'STEHT (nicht gezeichnet)' : 'steht nicht'} · PNG 120×80 ${probe}× (erwartet 1; Rasterbilder ${zeilen.length})`);
+      }
+    }
+    bewahre('Mermaid-Rahmen-Desktop.pdf');
+  } catch (e) { unmeasured(K2, (e as Error).message); }
+  finally { await setzeDruck(cdp, 'null').catch(() => undefined); rmSync(ziel, { force: true }); }
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   if (args.has('setup')) {
@@ -1083,6 +1149,7 @@ async function main(): Promise<void> {
     await pruefeSettings(cdp);
     await pruefeTeilen(cdp, vaultDir);
     await pruefeDesktopWeg(cdp, vaultDir);
+    await pruefeMermaidRahmen(cdp, vaultDir, behalten);
   } finally {
     // Nach Ctrl-C räumt das Abbruch-Modul auf, druckt die Bilanz und beendet den Prozess; dieser Zweig darf dann weder ein
     // zweites Mal aufräumen noch die Bilanz ein zweites Mal drucken.
