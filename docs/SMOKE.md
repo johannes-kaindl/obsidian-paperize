@@ -157,7 +157,7 @@ Gegenproben: Mit `if (!clear && false) return;` im vendorten Baustein (Keep lös
 
 ## K · Mermaid in Callout und Zitat, Bild im Desktop-PDF
 
-`Mermaid-Rahmen.md` trägt je ein Mermaid-Diagramm in einem Callout und in einem Zitat und das PNG der Fixture (120×80). **K1** (Vektor-Weg): der Quelltext steht lesbar im PDF, beide Fences, «graph LR» zweimal (das PDF zeichnet kein Mermaid, J1). **K2** (echter Druck, `ladePluginFrisch`): Chromium zeichnet beide Diagramme, die vier Knotenbeschriftungen stehen als Text im PDF, der Quelltext «graph LR» nicht, und das PNG steht genau einmal als Rasterbild (`pdfimages`; ein nicht geladenes Bild druckt Chromium als Symbol 14×16 und zählt nicht). Mit `--keep` gehen die PDFs nach `$SMOKE_KEEP_DIR`. Stand 2026-11-14 (Obsidian 1.15.1, Port 9758): 50/50 grün; die Mutationsprobe (Einbetten der Bilder abgeschaltet) steht im Bericht der Welle 34.
+`Mermaid-Rahmen.md` trägt je ein Mermaid-Diagramm in einem Callout und in einem Zitat und das PNG der Fixture (120×80). **K1** (Vektor-Weg): der Quelltext steht lesbar im PDF, beide Fences, «graph LR» zweimal (das PDF zeichnet kein Mermaid, J1). **K2** (echter Druck, `ladePluginFrisch`): Chromium zeichnet beide Diagramme, die vier Knotenbeschriftungen stehen als Text im PDF, der Quelltext «graph LR» nicht, und das PNG steht genau einmal als Rasterbild (`pdfimages`; ein nicht geladenes Bild druckt Chromium als Symbol 14×16 und zählt nicht). Mit `--keep` gehen die PDFs nach `$SMOKE_KEEP_DIR`. Stand 2026-11-14 (Obsidian 1.15.1, Port 9758): 50/50 grün; Gegenprobe: mit abgeschaltetem Einbetten (`inlineHostImages` nicht gerufen) steht statt des PNG nur das Symbol 14×16 im PDF, K2 rot (PNG 120×80 0×, 49/50).
 
 ## Desktop-Weg (Chromium, `<webview>.printToPDF`)
 
