@@ -8,7 +8,7 @@ All notable changes to this project are documented here. The format follows
 
 ### Changed
 
-- **Images in the desktop PDF are embedded by the shared kit module, and web and local images now behave the same as in Letterhead.** `https` images are fetched in the main process and embedded (15 seconds per image; one that cannot be loaded stays as it was), an image of unknown type is recognised from its bytes, now including WebP and SVG that arrive without a proper content type (before, those two were embedded as unknown data and could fail to show). Nothing changes for normal PNG, JPEG or GIF images.
+- **Images in the desktop PDF are embedded by the shared kit module, and web and local images now behave the same as in Letterhead.** `https` images are fetched in the main process and embedded (15 seconds per image; one that cannot be loaded stays as it was), an image of unknown type is recognised from its bytes, now including WebP and SVG that arrive without a proper content type (before, those two were embedded with the generic type `application/octet-stream`). Nothing changes for normal PNG, JPEG or GIF images.
 - **A Mermaid diagram inside a callout, a quote or an embed is marked as a graphic in the vector PDF** (the PDF for iPhone, iPad and as fallback) instead of its labels printed as one word without spaces, whenever such a diagram has been drawn. The ordinary case stays as before: the vector PDF shows the diagram source as a code block.
 
 ## [0.6.2] — 2026-11-12
