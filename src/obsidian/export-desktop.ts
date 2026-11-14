@@ -1,7 +1,7 @@
 // src/obsidian/export-desktop.ts
 // Desktop-Druckweg: Notiz in Obsidians eigenem Renderer zeichnen, CSS einsammeln, in einem
 // unsichtbaren <webview> drucken. Alles Reine liegt in core/desktop-print.ts und im Kit.
-import { App, Component, MarkdownRenderer, TFile, requestUrl } from 'obsidian';
+import { App, Component, MarkdownRenderer, TFile } from 'obsidian';
 import type { PaperizeSettings } from './settings';
 import {
   desktopExtraCss, printBackgroundFor, profileBodyClass, renderWidthPx,
@@ -9,13 +9,14 @@ import {
 import type { DesktopPageSettings, DesktopProfile, PageColors } from '../core/desktop-print';
 import { buildMetadataEntries } from '../core/frontmatter';
 import { leadingH1 } from '../core/prepare';
-import { imageSourceKind, mimeForBytes, withTimeout } from '../core/image-source';
+import { withTimeout } from '../core/image-source';
 import { collectDocumentCss } from '../vendor/kit/collect-css';
 import { buildPrintDocument, supportsPageMarginBoxes } from '../vendor/kit/print-document';
 import { PRINT_PAGE_CLASS } from '../vendor/kit/print-css';
 import { bytesToBase64, mimeForExtension } from '../vendor/kit/data-url';
 import { extractCodeBlocks } from '../vendor/kit/pdf/code-blocks';
 import type { printHtmlToPdf } from '../vendor/kit-obsidian/print-to-pdf';
+import { inlineImages } from '../vendor/kit-obsidian/inline-images';
 
 const IMAGE_TIMEOUT_MS = 15000;
 const RENDER_TIMEOUT_MS = 10000;
@@ -79,35 +80,9 @@ function probeColors(host: HTMLElement): PageColors {
   }
 }
 
-async function toDataUrl(src: string): Promise<string | null> {
-  const kind = imageSourceKind(src);
-  if (kind === 'direct' && /^data:/i.test(src)) return null;
-  let bytes: Uint8Array;
-  let header = '';
-  if (kind === 'remote') {
-    const res = await withTimeout(requestUrl({ url: src, throw: false }), IMAGE_TIMEOUT_MS);
-    if (!res || res.status < 200 || res.status >= 300) return null;
-    bytes = new Uint8Array(res.arrayBuffer);
-    header = res.headers['content-type'] ?? '';
-  } else {
-    const res = await withTimeout(activeWindow.fetch(src), IMAGE_TIMEOUT_MS);
-    if (!res || !res.ok) return null;
-    bytes = new Uint8Array(await res.arrayBuffer());
-    header = res.headers.get('content-type') ?? '';
-  }
-  return `data:${mimeForBytes(header, bytes)};base64,${bytesToBase64(bytes)}`;
-}
-
-/** Der Gast hat kein app://-Origin: Bilder gehen als data:-URL hinein, was scheitert, bleibt stehen. */
-async function inlineImages(host: HTMLElement): Promise<void> {
-  for (const img of Array.from(host.querySelectorAll('img'))) {
-    const src = img.getAttribute('src');
-    if (!src) continue;
-    try {
-      const url = await toDataUrl(src);
-      if (url) img.setAttribute('src', url);
-    } catch (e) { console.warn('Paperize: image not inlined', src, e); }
-  }
+/** Der Gast hat kein app://-Origin: Bilder gehen als data:-URL hinein (Kit-Baustein `inlineImages`, 15 s je Bild), was scheitert, bleibt stehen. */
+async function inlineHostImages(host: HTMLElement): Promise<void> {
+  await inlineImages(host, { timeoutMs: IMAGE_TIMEOUT_MS, onFail: (src, e) => console.warn('Paperize: image not inlined', src, e) });
 }
 
 /** Das Symbol des externen Links aus Obsidians eigenem Paket als data:-URL; `null`, wenn es sich nicht holen lässt (dann bleibt die Lücke, wie bisher). */
@@ -171,7 +146,7 @@ export async function renderDesktopPdf(input: DesktopExportInput): Promise<Uint8
     checkpoint();
     addTitleAndMetadata(host, input);
     markPageBreaks(host, settings.pageBreakMarker);
-    await inlineImages(host);
+    await inlineHostImages(host);
     const colors = probeColors(host);
     const { css } = await collectDocumentCss(activeDocument, { inlineUrl: inlineFontUrl });
     const linkIcon = await loadExternalLinkIcon();

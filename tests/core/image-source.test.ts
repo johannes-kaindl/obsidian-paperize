@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 import { describe, it, expect } from 'vitest';
-import { imageSourceKind, withTimeout, mimeForBytes } from '../../src/core/image-source';
+import { withTimeout } from '../../src/core/image-source';
+import { imageSourceKind, imageMime } from '../../src/vendor/kit/image-source';
 
 describe('imageSourceKind — Weiche fuer decodeImage', () => {
   it('erkennt entfernte Quellen (http/https, gross/klein)', () => {
@@ -20,13 +21,18 @@ describe('imageSourceKind — Weiche fuer decodeImage', () => {
   });
 });
 
-describe('mimeForBytes', () => {
-  it('bevorzugt den Header, faellt auf Magic Bytes zurueck', () => {
-    expect(mimeForBytes('image/svg+xml; charset=utf-8', new Uint8Array([0]))).toBe('image/svg+xml');
-    expect(mimeForBytes('', new Uint8Array([0x89, 0x50, 0x4e, 0x47]))).toBe('image/png');
-    expect(mimeForBytes('application/octet-stream', new Uint8Array([0xff, 0xd8, 0xff]))).toBe('image/jpeg');
-    expect(mimeForBytes('', new Uint8Array([0x47, 0x49, 0x46, 0x38]))).toBe('image/gif');
-    expect(mimeForBytes('', new Uint8Array([1, 2, 3]))).toBe('application/octet-stream');
+describe('imageMime (Kit) — Header, Bytes, Endung', () => {
+  it('Header zuerst, Bytes danach, WebP und SVG inklusive', () => {
+    expect(imageMime('image/svg+xml; charset=utf-8', new Uint8Array([0]), 'x')).toBe('image/svg+xml');
+    expect(imageMime('', new Uint8Array([0x89, 0x50, 0x4e, 0x47]), 'x')).toBe('image/png');
+    expect(imageMime('application/octet-stream', new Uint8Array([0xff, 0xd8, 0xff]), 'x')).toBe('image/jpeg');
+    expect(imageMime('', new Uint8Array([0x47, 0x49, 0x46, 0x38]), 'x')).toBe('image/gif');
+    expect(imageMime('', new TextEncoder().encode('<svg xmlns="http://www.w3.org/2000/svg"/>'), 'x')).toBe('image/svg+xml');
+  });
+  it('ein Header ohne Bild (Fehlerseite) zaehlt nicht, die Endung kommt nach den Bytes', () => {
+    expect(imageMime('text/html', new Uint8Array([0x89, 0x50, 0x4e, 0x47]), 'a.jpg')).toBe('image/png');
+    expect(imageMime('', new Uint8Array([1, 2, 3]), 'a.png?x=1#y')).toBe('image/png');
+    expect(imageMime('', new Uint8Array([1, 2, 3]), 'a')).toBe('application/octet-stream');
   });
 });
 

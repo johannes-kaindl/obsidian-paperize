@@ -3,7 +3,8 @@ import { Plugin, Notice, Platform, MarkdownRenderer, Component, TFile, normalize
 import { DEFAULT_SETTINGS, PaperizeSettings, PaperizeSettingTab, settingsToOptions } from './settings';
 import { writePdf, resolveVersionedOutputPath, mayOverwrite, confirmReplace } from './output';
 import { buildFilename } from '../core/filename';
-import { imageSourceKind, withTimeout, mimeForBytes } from '../core/image-source';
+import { withTimeout } from '../core/image-source';
+import { imageSourceKind, imageMime } from '../vendor/kit/image-source';
 import { mergeSettings } from '../vendor/kit/settings';
 import { stripFrontmatter, deriveTitle, leadingH1 } from '../core/prepare';
 import { buildMetadataEntries } from '../core/frontmatter';
@@ -245,7 +246,7 @@ export default class PaperizePlugin extends Plugin {
         const res = await withTimeout(requestUrl({ url: src, throw: false }), IMAGE_TIMEOUT_MS);
         if (!res || res.status < 200 || res.status >= 300) return null;
         const bytes = new Uint8Array(res.arrayBuffer);
-        url = URL.createObjectURL(new Blob([bytes], { type: mimeForBytes(res.headers['content-type'] ?? '', bytes) }));
+        url = URL.createObjectURL(new Blob([bytes], { type: imageMime(res.headers['content-type'] ?? '', bytes, src) }));
         revoke = url;
       }
       try {
