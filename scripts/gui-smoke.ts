@@ -122,6 +122,7 @@ const PUNKTE = [
   'J1 Mermaid am Vektor-Weg: Der Quelltext steht im PDF, die Notiz bricht nicht ab',
   'K1 Mermaid in Callout und Zitat am Vektor-Weg: der Quelltext steht lesbar im PDF',
   'K2 Desktop-Weg: Mermaid in Callout und Zitat wird gezeichnet, das PNG ist eingebettet',
+  'K3 Desktop-Weg: der Codeblock von Muster.md steht im PDF (Kopier-Knopf: Bild mit --keep ansehen)',
 ] as const;
 
 const bilanz = createBilanz({ punkte: PUNKTE });
@@ -1057,6 +1058,31 @@ async function pruefeMermaidRahmen(cdp: Cdp, vaultDir: string, behalten: boolean
   finally { await setzeDruck(cdp, 'null').catch(() => undefined); rmSync(ziel, { force: true }); }
 }
 
+/** K3 — der Codeblock von `Muster.md` im Desktop-PDF. Mechanisch gemessen wird nur, dass der Quelltext da ist (`pdftotext`); ob Obsidians
+ *  Kopier-Knopf (`copy-code-button`) mitgedruckt wird, entscheidet das Bild: mit `--keep` liegt `Muster-Desktop.pdf` in `$SMOKE_KEEP_DIR`
+ *  (Vorgabe: Temp-Ordner), `pdftoppm -png -r 70` macht die Seite sichtbar. Letterhead druckte den Knopf als grauen Kasten mit (Welle 34). */
+async function pruefeKopierKnopf(cdp: Cdp, vaultDir: string, behalten: boolean): Promise<void> {
+  const K3 = 'K3 Desktop-Weg: der Codeblock von Muster.md steht im PDF (Kopier-Knopf: Bild mit --keep ansehen)';
+  const ziel = join(vaultDir, 'Muster.pdf');
+  try {
+    rmSync(ziel, { force: true });
+    if (!(await ladePluginFrisch(cdp))) throw new Error('Plugin ließ sich nicht frisch laden: kein echter Druck');
+    const notice = await exportNote(cdp, 'Muster.md');
+    if (!(await warteAufDatei(ziel, 30_000))) { unmeasured(K3, `Gegenstand nicht erreicht: keine Datei nach 30 s · Notice: ${notice || '(keine)'}`); return; }
+    const t = spawnSync('pdftotext', ['-layout', ziel, '-'], { encoding: 'utf8' });
+    if (t.status !== 0) { unmeasured(K3, 'pdftotext (Poppler) nicht verfügbar'); return; }
+    const code = t.stdout.includes('mark_code');
+    record(K3, code, `Quelltext «mark_code» ${code ? 'steht im PDF' : 'FEHLT'}${behalten ? '' : ' · ohne --keep kein Bild zum Ansehen'}`);
+    if (behalten) {
+      const dir = process.env.SMOKE_KEEP_DIR ?? join(tmpdir(), 'paperize-smoke-keep');
+      mkdirSync(dir, { recursive: true });
+      copyFileSync(ziel, join(dir, 'Muster-Desktop.pdf'));
+      console.log(`  behalten: ${join(dir, 'Muster-Desktop.pdf')}`);
+    }
+  } catch (e) { unmeasured(K3, (e as Error).message); }
+  finally { await setzeDruck(cdp, 'null').catch(() => undefined); rmSync(ziel, { force: true }); }
+}
+
 async function main(): Promise<void> {
   const args = parseArgs(process.argv.slice(2));
   if (args.has('setup')) {
@@ -1150,6 +1176,7 @@ async function main(): Promise<void> {
     await pruefeTeilen(cdp, vaultDir);
     await pruefeDesktopWeg(cdp, vaultDir);
     await pruefeMermaidRahmen(cdp, vaultDir, behalten);
+    await pruefeKopierKnopf(cdp, vaultDir, behalten);
   } finally {
     // Nach Ctrl-C räumt das Abbruch-Modul auf, druckt die Bilanz und beendet den Prozess; dieser Zweig darf dann weder ein
     // zweites Mal aufräumen noch die Bilanz ein zweites Mal drucken.
