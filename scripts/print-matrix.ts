@@ -45,7 +45,7 @@ import { createBilanz, parseArgs, runDriver } from '../../tools/obsidian-cdp/bil
 import { Cdp, attachTo, bereiteInstanzVor, clearNotices, closeExtraLeaves, notices, openExisting, pollUntil, releaseFokusEmulation, requireVisible } from '../../tools/obsidian-cdp/cdp.js';
 import { zweitinstanzStartargumente } from '../../tools/obsidian-cdp/instanz.js';
 import { buildVault, requireEigenerBuild, stagingVaultDir } from '../../tools/obsidian-cdp/vault.js';
-import { beendeZweitinstanz, starteZweitinstanz } from '../../tools/obsidian-cdp/zweitinstanz.js';
+import { beendeZweitinstanzMitHome, starteZweitinstanzMitHome } from '../../tools/obsidian-cdp/zweitinstanz.js';
 
 const REPO_NAME = 'obsidian-paperize';
 const PLUGIN_ID = 'paperize';
@@ -450,7 +450,8 @@ async function fahreArm(arm: Arm, port: number, vaultDir: string, outDir: string
   const { record, unmeasured, skipped } = b;
   // Im Container steht die Instanz schon (Thema und Vault vor ihrem Start gesetzt, `--container-setup`): nichts starten, nichts beenden.
   if (!container) schreibeAppearance(vaultDir, arm);
-  const inst = container ? null : starteZweitinstanz({
+  // Fremdes HOME mit Link auf den Schlüsselbund (Welle 35, TREIBER-HOME): die CLI der Haupt-App bleibt heil; Aufräumen übernimmt beendeZweitinstanzMitHome.
+  const inst = container ? null : starteZweitinstanzMitHome({
     port,
     profilBasis: `/tmp/obs-test-${REPO_NAME}-druck`,
     vaultName: REPO_NAME,
@@ -634,7 +635,7 @@ async function fahreArm(arm: Arm, port: number, vaultDir: string, outDir: string
     }
   } finally {
     cdp?.close();
-    if (inst) console.log(`  ${await beendeZweitinstanz(inst)}`);
+    if (inst) console.log(`  ${await beendeZweitinstanzMitHome(inst)}`);
   }
 }
 
