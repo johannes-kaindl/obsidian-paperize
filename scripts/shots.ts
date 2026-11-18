@@ -79,6 +79,7 @@ import { argv, cwd, env, exit } from 'node:process';
 import {
   Cdp,
   attachTo,
+  bereiteInstanzVor,
   clearNotices,
   closeExtraLeaves,
   openExisting,
@@ -591,6 +592,11 @@ async function main(): Promise<void> {
   }
   console.log(`Verbunden auf Port ${port}.\n`);
   await cdp.mitschnitt((zeile) => console.log(`      » ${zeile}`));
+
+  // Frisches Profil: Vertrauensdialog bestätigen, Restricted Mode aufheben, Plugin laden, Aufnahmesprache setzen. Ohne den Aufruf zeigt jedes Bild
+  // den Vertrauensdialog, und das Plugin fehlt im Renderer (Brücke README § Frisches Profil vorbereiten).
+  const vor = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: REPO_NAME, sprache: 'en' });
+  console.log(`Instanz: ${vor.hinweis}`);
 
   const lage = await cdp.evaluate<{ version: string; sprache: string; pluginAn: boolean }>(`
     let version = "?";
