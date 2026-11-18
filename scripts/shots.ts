@@ -591,7 +591,6 @@ async function main(): Promise<void> {
   }
   console.log(`Verbunden auf Port ${port}.\n`);
   await cdp.mitschnitt((zeile) => console.log(`      » ${zeile}`));
-  await cdp.send('Page.bringToFront');
 
   const lage = await cdp.evaluate<{ version: string; sprache: string; pluginAn: boolean }>(`
     let version = "?";
