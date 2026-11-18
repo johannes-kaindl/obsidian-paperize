@@ -1,7 +1,7 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.66.1"
+      "ref": "0.96.0"
     },
     "code-kit": {
       "ref": "0.34.0"
@@ -19,14 +19,15 @@
           "../"
         ]
       ],
-      "ref": "0.86.0"
+      "ref": "0.96.0"
     },
     {
       "dir": "src/vendor/kit",
       "source": "obsidian-kit",
       "from": "src/pure",
       "modules": [
-        "vault-path"
+        "vault-path",
+        "mermaid-wait"
       ]
     },
     {
@@ -38,8 +39,7 @@
         "settings",
         "filename-template",
         "data-url",
-        "local-stamp",
-        "rel-path"
+        "local-stamp"
       ]
     },
     {
@@ -52,7 +52,8 @@
         "settings_walker",
         "help-setting",
         "confirm",
-        "share-export"
+        "share-export",
+        "setting-body-host"
       ],
       "rewrite": [
         [
@@ -86,8 +87,7 @@
       "from": "src/pure",
       "modules": [
         "print-css"
-      ],
-      "ref": "0.95.0"
+      ]
     },
     {
       "dir": "src/vendor/kit-obsidian",
@@ -97,7 +97,6 @@
         "clock",
         "print-to-pdf"
       ],
-      "ref": "0.81.1",
       "rewrite": [
         [
           "../vendor/code-kit/pure/",
@@ -117,8 +116,7 @@
           "../vendor/code-kit/pure/",
           "./"
         ]
-      ],
-      "ref": "0.95.0"
+      ]
     },
     {
       "dir": "src/vendor/kit-obsidian",
@@ -137,8 +135,27 @@
           "../pure/",
           "../kit/"
         ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit",
+      "source": "code-kit",
+      "from": "src/ts/pure",
+      "modules": [
+        "fences"
       ],
-      "ref": "0.95.0"
+      "ref": "0.77.0"
+    },
+    {
+      "dir": "src/vendor/kit",
+      "source": "code-kit",
+      "from": "src/ts/pure",
+      "modules": [
+        "rel-path",
+        "run-exclusive",
+        "error-message"
+      ],
+      "ref": "0.76.0"
     }
   ]
 }

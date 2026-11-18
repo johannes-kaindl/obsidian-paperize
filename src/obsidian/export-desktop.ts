@@ -14,14 +14,14 @@ import { collectDocumentCss } from '../vendor/kit/collect-css';
 import { buildPrintDocument, supportsPageMarginBoxes } from '../vendor/kit/print-document';
 import { PRINT_PAGE_CLASS } from '../vendor/kit/print-css';
 import { bytesToBase64, mimeForExtension } from '../vendor/kit/data-url';
-import { extractCodeBlocks } from '../vendor/kit/pdf/code-blocks';
+import { waitForMermaid } from '../vendor/kit/mermaid-wait';
+import { countFences } from '../vendor/kit/fences';
 import type { printHtmlToPdf } from '../vendor/kit-obsidian/print-to-pdf';
 import { inlineImages } from '../vendor/kit-obsidian/inline-images';
 import { loadExternalLinkIcon } from '../vendor/kit-obsidian/external-link-icon';
 
 const IMAGE_TIMEOUT_MS = 15000;
 const RENDER_TIMEOUT_MS = 10000;
-const MERMAID_POLL_MS = 100;
 /** Keine Skripte, keine Frames; Stile und Bilder nur inline, als data: oder https. */
 const PRINT_CSP = "default-src 'none'; style-src 'unsafe-inline' https:; font-src data: https:; img-src data: https:";
 
@@ -50,16 +50,6 @@ function pageSettingsOf(s: PaperizeSettings, title: string, dateStr: string): De
     keepCodeTogether: s.keepCodeTogether,
     headingKeepWithLines: s.headingKeepWithLines,
   };
-}
-
-const sleep = (ms: number): Promise<void> => new Promise((r) => { window.setTimeout(r, ms); });
-
-/** Wartet, bis jedes Mermaid-Diagramm ein svg hat, höchstens `RENDER_TIMEOUT_MS`. Was danach fehlt, bleibt so. */
-async function waitForMermaid(host: HTMLElement, expected: number): Promise<void> {
-  const deadline = Date.now() + RENDER_TIMEOUT_MS;
-  while (expected > 0 && host.querySelectorAll('.mermaid svg').length < expected && Date.now() < deadline) {
-    await sleep(MERMAID_POLL_MS);
-  }
 }
 
 function isClear(color: string): boolean {
@@ -132,9 +122,10 @@ export async function renderDesktopPdf(input: DesktopExportInput): Promise<Uint8
   const comp = new Component();
   try {
     // Ohne extractCodeBlocks: Mermaid und fremde Prozessoren sollen zeichnen dürfen.
-    const mermaidCount = extractCodeBlocks(body, 'PAPERIZECODE').codes.filter((c) => c.lang === 'mermaid').length;
+    const mermaidCount = countFences(body, 'mermaid');
     await withTimeout(MarkdownRenderer.render(app, body, host, file.path, comp), RENDER_TIMEOUT_MS);
-    await waitForMermaid(host, mermaidCount);
+    const { drawn, timedOut } = await waitForMermaid(host, mermaidCount);
+    if (timedOut) console.warn(`Paperize: ${mermaidCount - drawn} Mermaid diagram(s) not drawn in time`);
     checkpoint();
     addTitleAndMetadata(host, input);
     markPageBreaks(host, settings.pageBreakMarker);
