@@ -87,7 +87,7 @@
       "modules": [
         "print-css"
       ],
-      "ref": "0.82.1"
+      "ref": "0.95.0"
     },
     {
       "dir": "src/vendor/kit-obsidian",
@@ -118,14 +118,15 @@
           "./"
         ]
       ],
-      "ref": "0.86.0"
+      "ref": "0.95.0"
     },
     {
       "dir": "src/vendor/kit-obsidian",
       "source": "obsidian-kit",
       "from": "src/obsidian",
       "modules": [
-        "inline-images"
+        "inline-images",
+        "external-link-icon"
       ],
       "rewrite": [
         [
@@ -137,7 +138,7 @@
           "../kit/"
         ]
       ],
-      "ref": "0.86.0"
+      "ref": "0.95.0"
     }
   ]
 }

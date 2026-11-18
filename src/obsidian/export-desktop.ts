@@ -17,6 +17,7 @@ import { bytesToBase64, mimeForExtension } from '../vendor/kit/data-url';
 import { extractCodeBlocks } from '../vendor/kit/pdf/code-blocks';
 import type { printHtmlToPdf } from '../vendor/kit-obsidian/print-to-pdf';
 import { inlineImages } from '../vendor/kit-obsidian/inline-images';
+import { loadExternalLinkIcon } from '../vendor/kit-obsidian/external-link-icon';
 
 const IMAGE_TIMEOUT_MS = 15000;
 const RENDER_TIMEOUT_MS = 10000;
@@ -85,15 +86,6 @@ async function inlineHostImages(host: HTMLElement): Promise<void> {
   await inlineImages(host, { timeoutMs: IMAGE_TIMEOUT_MS, onFail: (src, e) => console.warn('Paperize: image not inlined', src, e) });
 }
 
-/** Das Symbol des externen Links aus Obsidians eigenem Paket als data:-URL; `null`, wenn es sich nicht holen lässt (dann bleibt die Lücke, wie bisher). */
-async function loadExternalLinkIcon(): Promise<string | null> {
-  try {
-    const res = await withTimeout(activeWindow.fetch(new URL('./public/external-link.svg', activeDocument.baseURI).href), IMAGE_TIMEOUT_MS);
-    if (!res || !res.ok) return null;
-    return `data:image/svg+xml;base64,${bytesToBase64(new Uint8Array(await res.arrayBuffer()))}`;
-  } catch { return null; }
-}
-
 async function inlineFontUrl(url: string): Promise<string | null> {
   try {
     const res = await withTimeout(activeWindow.fetch(url), IMAGE_TIMEOUT_MS);
@@ -149,7 +141,7 @@ export async function renderDesktopPdf(input: DesktopExportInput): Promise<Uint8
     await inlineHostImages(host);
     const colors = probeColors(host);
     const { css } = await collectDocumentCss(activeDocument, { inlineUrl: inlineFontUrl });
-    const linkIcon = await loadExternalLinkIcon();
+    const linkIcon = await loadExternalLinkIcon({ timeoutMs: IMAGE_TIMEOUT_MS });
     checkpoint();
 
     const marginBoxes = supportsPageMarginBoxes(activeWindow.navigator.userAgent);
