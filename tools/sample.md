@@ -5,10 +5,7 @@ autor: Johannes
 
 # Paperize — Funktionsüberblick
 
-Ein Absatz mit **fettem**, *kursivem* und `inline-code` Text sowie einem
-[Link zu example.com](https://example.com). Dieser Absatz ist bewusst etwas
-länger, damit der Zeilenumbruch der PDF-Engine sichtbar wird und mehrere
-Zeilen entstehen.
+Ein Absatz mit **fettem**, *kursivem* und `inline-code` Text sowie einem [Link zu example.com](https://example.com). Dieser Absatz ist bewusst etwas länger, damit der Zeilenumbruch der PDF-Engine sichtbar wird und mehrere Zeilen entstehen.
 
 ## Aufzählungen
 
@@ -26,8 +23,7 @@ Zeilen entstehen.
 
 ## Zitat
 
-> Ein Blockzitat über die Qualität von PDF-Exporten.
-> Zweite Zeile des Zitats.
+> Ein Blockzitat über die Qualität von PDF-Exporten. Zweite Zeile des Zitats.
 
 ## Code
 

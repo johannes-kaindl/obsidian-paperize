@@ -2,63 +2,32 @@
 
 > [🇬🇧 English](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/README.md) · 🇩🇪 Deutsch
 
-Ein Obsidian-Plugin, das die aktive Notiz als sauberes, textselektierbares **PDF**
-exportiert — nur der Inhalt deiner Notiz, sonst nichts. Am Desktop folgt das PDF deinem
-Theme, auf iPhone und iPad ist es ein schlichtes Vektor-PDF.
+Ein Obsidian-Plugin, das die aktive Notiz als sauberes, textselektierbares **PDF** exportiert — nur der Inhalt deiner Notiz, sonst nichts. Am Desktop folgt das PDF deinem Theme, auf iPhone und iPad ist es ein schlichtes Vektor-PDF.
 
-[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/LICENSE)
-[![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/LICENSE-DOCS)
-[![Release](https://img.shields.io/github/v/release/johannes-kaindl/obsidian-paperize?label=release)](https://github.com/johannes-kaindl/obsidian-paperize/releases)
-![Platform](https://img.shields.io/badge/platform-Obsidian%20(Desktop%20%7C%20iOS)-lightgrey)
+[![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/obsidian-paperize?label=release)](https://github.com/johannes-kaindl/obsidian-paperize/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%20(Desktop%20%7C%20iOS)-lightgrey)
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/hero.png" alt="Links die Notiz in Obsidians Lesemodus, rechts das erzeugte PDF in Obsidians eigenem PDF-Betrachter — derselbe Inhalt als sauberes Dokument" width="600">
 
 ## Funktionen
 
-- **Ein Befehl, ein PDF:** **Aktive Notiz als PDF exportieren** ausführen (Befehlspalette
-  oder Ribbon-Icon) — die aktive Notiz wird zu einem echten, textselektierbaren
-  PDF. Kein Druckdialog des Browsers, kein Screenshot-Umweg.
-- **Am Desktop sieht das PDF aus wie deine Notiz.** Callouts behalten ihren Kasten,
-  Mermaid-Diagramme und Formeln werden gezeichnet, Schriften und Farben deines Themes
-  werden übernommen, die Schriften eingebettet. Zwei Looks: **Papier** (weißer Grund,
-  dunkler Text, dünne Linien, spart Tinte, unabhängig von den Farben des Themes; der
-  Standard) und **Wie in Obsidian** (das Theme, wie es ist, auch mit dunklem Grund). Siehe
-  [Zwei Looks am Desktop](#zwei-looks-am-desktop).
-- **Zweisprachige Oberfläche (Deutsch / Englisch):** Befehle, Einstellungen und Hinweise
-  folgen automatisch der Anzeigesprache von Obsidian — keine separate Einstellung.
-- **Standard-Markdown-Umfang:** Überschriften, Absätze, Bold/Italic/Inline-Code,
-  verschachtelte geordnete und ungeordnete Listen, Blockquotes, Trennlinien, Links,
-  Bilder (zu JPEG re-encodiert), Codeblöcke und einfache Tabellen.
-- **Graceful Degradation, nie ein gescheiterter Export:** Elemente außerhalb dieses
-  Umfangs (Callouts, Mathe, Embeds und andere Obsidian-spezifische Renderings) werden
-  nicht kommentarlos verworfen, sondern vereinfacht dargestellt (Callouts und Ähnliches als reiner Text, eine Formel als Markierung mit ihrer LaTeX-Quelle) — der
-  Export scheitert nie. Eine Zusammenfassungs-Notice nach dem Export zeigt, wie viele
-  Elemente vereinfacht wurden, damit du bei Bedarf gegen die Notiz prüfen kannst.
-- **Vier Ausgabeziele**, wählbar in den Einstellungen: neben der Notiz (Standard), der
-  Obsidian-Anhangordner, ein eigener Ordner, oder Teilen/Öffnen außerhalb des Vaults
-  (mobiles Teilen-Menü bzw. Standard-App des Betriebssystems am Desktop).
-- **Zwei Ergebnisse, ein Plugin.** Am Desktop lässt Paperize die Browser-Engine von
-  Obsidian die Notiz drucken (so sieht sie aus wie die Notiz). Auf iPhone und iPad und
-  überall, wo das nicht verfügbar ist, schreibt `main.js` das Vektor-PDF mit der kleinen
-  Engine unten selbst (`isDesktopOnly: false`). Scheitert der Desktop-Weg, sagt Paperize es
-  in einer Notice und exportiert im einfachen Stil.
-- **Zur Laufzeit abhängigkeitsfrei, keine Netzwerkzugriffe, keine Telemetrie.** Der
-  PDF-Writer ist eine kleine, pure Engine, vendort unter `src/vendor/kit/pdf/` (aus
-  `obsidian-kit@0.8.0`) — keine Drittanbieter-PDF-Bibliothek, kein `fetch`, nichts
-  verlässt dein Gerät. Vollständige Erklärung:
-  [`SECURITY.de.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.de.md).
+- **Ein Befehl, ein PDF:** **Aktive Notiz als PDF exportieren** ausführen (Befehlspalette oder Ribbon-Icon) — die aktive Notiz wird zu einem echten, textselektierbaren PDF. Kein Druckdialog des Browsers, kein Screenshot-Umweg.
+- **Am Desktop sieht das PDF aus wie deine Notiz.** Callouts behalten ihren Kasten, Mermaid-Diagramme und Formeln werden gezeichnet, Schriften und Farben deines Themes werden übernommen, die Schriften eingebettet. Zwei Looks: **Papier** (weißer Grund, dunkler Text, dünne Linien, spart Tinte, unabhängig von den Farben des Themes; der Standard) und **Wie in Obsidian** (das Theme, wie es ist, auch mit dunklem Grund). Siehe [Zwei Looks am Desktop](#zwei-looks-am-desktop).
+- **Zweisprachige Oberfläche (Deutsch / Englisch):** Befehle, Einstellungen und Hinweise folgen automatisch der Anzeigesprache von Obsidian — keine separate Einstellung.
+- **Standard-Markdown-Umfang:** Überschriften, Absätze, Bold/Italic/Inline-Code, verschachtelte geordnete und ungeordnete Listen, Blockquotes, Trennlinien, Links, Bilder (zu JPEG re-encodiert), Codeblöcke und einfache Tabellen.
+- **Graceful Degradation, nie ein gescheiterter Export:** Elemente außerhalb dieses Umfangs (Callouts, Mathe, Embeds und andere Obsidian-spezifische Renderings) werden nicht kommentarlos verworfen, sondern vereinfacht dargestellt (Callouts und Ähnliches als reiner Text, eine Formel als Markierung mit ihrer LaTeX-Quelle) — der Export scheitert nie. Eine Zusammenfassungs-Notice nach dem Export zeigt, wie viele Elemente vereinfacht wurden, damit du bei Bedarf gegen die Notiz prüfen kannst.
+- **Vier Ausgabeziele**, wählbar in den Einstellungen: neben der Notiz (Standard), der Obsidian-Anhangordner, ein eigener Ordner, oder Teilen/Öffnen außerhalb des Vaults (mobiles Teilen-Menü bzw. Standard-App des Betriebssystems am Desktop).
+- **Zwei Ergebnisse, ein Plugin.** Am Desktop lässt Paperize die Browser-Engine von Obsidian die Notiz drucken (so sieht sie aus wie die Notiz). Auf iPhone und iPad und überall, wo das nicht verfügbar ist, schreibt `main.js` das Vektor-PDF mit der kleinen Engine unten selbst (`isDesktopOnly: false`). Scheitert der Desktop-Weg, sagt Paperize es in einer Notice und exportiert im einfachen Stil.
+- **Zur Laufzeit abhängigkeitsfrei, keine Netzwerkzugriffe, keine Telemetrie.** Der PDF-Writer ist eine kleine, pure Engine, vendort unter `src/vendor/kit/pdf/` (aus `obsidian-kit@0.8.0`) — keine Drittanbieter-PDF-Bibliothek, kein `fetch`, nichts verlässt dein Gerät. Vollständige Erklärung: [`SECURITY.de.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.de.md).
 
 ## Voraussetzungen
 
-- **Obsidian 1.8.7** oder neuer (das Plugin folgt der Anzeigesprache der App; dafür
-  braucht es die `getLanguage()`-API, die es erst ab dieser Version gibt).
+- **Obsidian 1.8.7** oder neuer (das Plugin folgt der Anzeigesprache der App; dafür braucht es die `getLanguage()`-API, die es erst ab dieser Version gibt).
 - Desktop **und** iPhone/iPad — auf beiden ein echtes PDF; das PDF im Theme-Stil ist ein Desktop-Feature.
 - Sonst nichts: keine externe PDF-Bibliothek, kein Netzzugriff, keine Begleit-App.
 
 ## Installation
 
-Repository: [github.com/johannes-kaindl/obsidian-paperize](https://github.com/johannes-kaindl/obsidian-paperize)
-(Quell-Mirror: [git.jkaindl.de/jkaindl/obsidian-paperize](https://git.jkaindl.de/jkaindl/obsidian-paperize))
+Repository: [github.com/johannes-kaindl/obsidian-paperize](https://github.com/johannes-kaindl/obsidian-paperize) (Quell-Mirror: [git.jkaindl.de/jkaindl/obsidian-paperize](https://git.jkaindl.de/jkaindl/obsidian-paperize))
 
 ### Aus dem Community-Plugins-Browser von Obsidian (empfohlen)
 
@@ -66,8 +35,7 @@ Paperize ist im Community-Plugins-Browser gelistet:
 
 1. **Einstellungen → Community-Plugins → Durchsuchen** öffnen.
 2. Nach **„Paperize"** suchen und **Installieren** wählen.
-3. Paperize **aktivieren** — keine Konfiguration nötig, die Standardwerte funktionieren
-   sofort.
+3. Paperize **aktivieren** — keine Konfiguration nötig, die Standardwerte funktionieren sofort.
 
 ### Von Hand
 
@@ -87,31 +55,18 @@ Dann: Obsidian → Einstellungen → Community-Plugins → neu laden → **Paper
 ## Nutzung
 
 1. Beliebige Markdown-Notiz öffnen.
-2. **Aktive Notiz als PDF exportieren** ausführen (Befehlspalette) oder das
-   Ribbon-Icon klicken. Am Desktop gibt es zwei weitere Befehle, **… (wie in Obsidian)** und
-   **… (Papier)**, die den Look für diesen Export wählen; der erste folgt der Einstellung
-   **Aussehen am Desktop**.
-3. Das PDF erscheint am konfigurierten Ausgabeziel (siehe **Konfiguration →
-   Ausgabeziel** unten). Wurden Elemente beim Export vereinfacht, meldet eine Notice
-   die Anzahl.
+2. **Aktive Notiz als PDF exportieren** ausführen (Befehlspalette) oder das Ribbon-Icon klicken. Am Desktop gibt es zwei weitere Befehle, **… (wie in Obsidian)** und **… (Papier)**, die den Look für diesen Export wählen; der erste folgt der Einstellung **Aussehen am Desktop**.
+3. Das PDF erscheint am konfigurierten Ausgabeziel (siehe **Konfiguration → Ausgabeziel** unten). Wurden Elemente beim Export vereinfacht, meldet eine Notice die Anzahl.
 
-Der rohe YAML-Frontmatter-Block wird nie gedruckt; standardmäßig erscheinen seine Felder stattdessen als kleine Metadaten-Liste oben (**Frontmatter als Metadaten-Block zeigen**, einstellbar). Die
-erste Überschrift (oder der Dateiname, falls keine vorhanden ist) wird zum Titel.
+Der rohe YAML-Frontmatter-Block wird nie gedruckt; standardmäßig erscheinen seine Felder stattdessen als kleine Metadaten-Liste oben (**Frontmatter als Metadaten-Block zeigen**, einstellbar). Die erste Überschrift (oder der Dateiname, falls keine vorhanden ist) wird zum Titel.
 
-Beginnt die Notiz mit einer **eigenen Überschrift**, bleibt diese stehen und darüber wird
-kein zusätzlicher Titel gedruckt — sonst stünde dasselbe zweimal auf Seite eins. Eine Notiz
-ohne führende Überschrift bekommt wie bisher ihren Dateinamen als gedruckten Titel.
+Beginnt die Notiz mit einer **eigenen Überschrift**, bleibt diese stehen und darüber wird kein zusätzlicher Titel gedruckt — sonst stünde dasselbe zweimal auf Seite eins. Eine Notiz ohne führende Überschrift bekommt wie bisher ihren Dateinamen als gedruckten Titel.
 
 ## Konfiguration
 
-Der Einstellungen-Tab ist in fünf Sektionen gegliedert; **Ausgabe** steht vorn und enthält
-Ausgabeziel und Dateiname-Schema.
+Der Einstellungen-Tab ist in fünf Sektionen gegliedert; **Ausgabe** steht vorn und enthält Ausgabeziel und Dateiname-Schema.
 
-Ab **Obsidian 1.13** zeichnet Obsidian die Einstellungen selbst — dadurch findet die
-Einstellungs-Suche jede Zeile, und die Sektionen erscheinen dort als schlichte
-Überschriften. Unter **älteren Versionen** zeichnet das Plugin dieselben Sektionen als
-einklappbare Gruppen, mit *Ausgabe* aufgeklappt; die übrigen merken sich, ob du sie offen
-gelassen hast.
+Ab **Obsidian 1.13** zeichnet Obsidian die Einstellungen selbst — dadurch findet die Einstellungs-Suche jede Zeile, und die Sektionen erscheinen dort als schlichte Überschriften. Unter **älteren Versionen** zeichnet das Plugin dieselben Sektionen als einklappbare Gruppen, mit *Ausgabe* aufgeklappt; die übrigen merken sich, ob du sie offen gelassen hast.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-output.png" alt="Die Sektion Ausgabe im Einstellungs-Tab: Ausgabeziel auf „neben der Notiz“ und das Feld Dateiname-Schema mit dem Standardwert {title}" width="600">
 
@@ -135,8 +90,7 @@ gelassen hast.
 | Inhalt | **Seitenzahlen** | Druckt eine Seitenzahl auf jede Seite. | An |
 | Inhalt | **Laufende Fußzeile** | Wiederholt Titel und heutiges Datum in der Fußzeile jeder Seite. | Aus |
 
-Die Umbruch-Einstellungen (Seitenumbruch-Marker, Tabellen/Bilder/Code zusammenhalten,
-Überschriften-Waisenschutz) liegen in der Sektion **Umbruch**.
+Die Umbruch-Einstellungen (Seitenumbruch-Marker, Tabellen/Bilder/Code zusammenhalten, Überschriften-Waisenschutz) liegen in der Sektion **Umbruch**.
 
 ### Dateiname-Schema
 
@@ -150,101 +104,55 @@ Standardmäßig heißt das PDF wie die Notiz (`{title}`). Das Schema kennt diese
 | `{folder}` | Ordner, in dem die Notiz liegt | `Projekte` |
 | `{version}` | Export-Zähler | `1`, `2`, `3` … |
 
-`{date} {title}` ergibt `2026-07-16 Bericht.pdf`. Ein unbekannter Platzhalter bleibt stehen —
-so wird ein Tippfehler im Dateinamen sichtbar, statt still zu verschwinden; ein leeres Schema
-fällt auf `{title}` zurück.
+`{date} {title}` ergibt `2026-07-16 Bericht.pdf`. Ein unbekannter Platzhalter bleibt stehen — so wird ein Tippfehler im Dateinamen sichtbar, statt still zu verschwinden; ein leeres Schema fällt auf `{title}` zurück.
 
-**Mit `{version}` überschreibst du nichts mehr.** Ohne ihn ersetzt der zweite Export die
-vorherige PDF — Paperize fragt vorher nach. Mit ihm zählt jeder Export auf den nächsten freien Namen hoch (`Bericht v1.pdf`,
-`Bericht v2.pdf`, …). Im Modus *Anhangordner* ist er wirkungslos — dort löst Obsidian
-Kollisionen selbst auf.
+**Mit `{version}` überschreibst du nichts mehr.** Ohne ihn ersetzt der zweite Export die vorherige PDF — Paperize fragt vorher nach. Mit ihm zählt jeder Export auf den nächsten freien Namen hoch (`Bericht v1.pdf`, `Bericht v2.pdf`, …). Im Modus *Anhangordner* ist er wirkungslos — dort löst Obsidian Kollisionen selbst auf.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/filename-versions.png" alt="Der Datei-Explorer mit Quarterly Field Report v1.pdf und v2.pdf neben der Notiz, nachdem zweimal mit dem Schema {title} v{version} exportiert wurde" width="600">
 
 ## Zwei Looks am Desktop
 
-Am Desktop rendert Paperize deine Notiz so, wie Obsidian sie zeigt, und druckt sie dann mit der
-eingebauten Browser-Engine von Obsidian (Chromium). Der Text bleibt markierbar, die Schriften
-deines Themes werden eingebettet. Den Look wählst du mit **Aussehen am Desktop** oder per Befehl:
+Am Desktop rendert Paperize deine Notiz so, wie Obsidian sie zeigt, und druckt sie dann mit der eingebauten Browser-Engine von Obsidian (Chromium). Der Text bleibt markierbar, die Schriften deines Themes werden eingebettet. Den Look wählst du mit **Aussehen am Desktop** oder per Befehl:
 
-- **Papier** (Standard): weißer Grund, dunkler einfarbiger Text, dünne Linien statt Flächen,
-  Links unterstrichen, Diagramme in der hellen Fassung. Ein dunkles Theme kostet nie Tinte.
-- **Wie in Obsidian:** das Theme, wie es ist, mit Seitenhintergrund und den Farben von
-  Callouts und Code.
+- **Papier** (Standard): weißer Grund, dunkler einfarbiger Text, dünne Linien statt Flächen, Links unterstrichen, Diagramme in der hellen Fassung. Ein dunkles Theme kostet nie Tinte.
+- **Wie in Obsidian:** das Theme, wie es ist, mit Seitenhintergrund und den Farben von Callouts und Code.
 
-Seitenmaß, Ränder, Titel, Metadaten, Seitenzahlen, Fußzeile, Umbruch-Marker und die
-Umbruch-Schalter gelten für beide Looks. Seitenzahlen und Fußzeile brauchen Obsidian auf
-Chromium 131 oder neuer; auf einer älteren Installation bleibt es beim Theme-Stil, ohne sie,
-und Paperize sagt es einmal je Sitzung.
+Seitenmaß, Ränder, Titel, Metadaten, Seitenzahlen, Fußzeile, Umbruch-Marker und die Umbruch-Schalter gelten für beide Looks. Seitenzahlen und Fußzeile brauchen Obsidian auf Chromium 131 oder neuer; auf einer älteren Installation bleibt es beim Theme-Stil, ohne sie, und Paperize sagt es einmal je Sitzung.
 
-**Wo das geprüft wurde:** macOS mit Obsidian 1.15.1 (Chromium 142) und Linux im Container mit
-Obsidian 1.15.0 (Chromium 150), mit dem Theme Field Report hell und dunkel und mit dem
-Standard-Theme. **Nicht geprüft:** Windows, Obsidian-Installationen unter Chromium 131,
-andere Themes. Der Weg für iPhone und iPad ist unverändert.
+**Wo das geprüft wurde:** macOS mit Obsidian 1.15.1 (Chromium 142) und Linux im Container mit Obsidian 1.15.0 (Chromium 150), mit dem Theme Field Report hell und dunkel und mit dem Standard-Theme. **Nicht geprüft:** Windows, Obsidian-Installationen unter Chromium 131, andere Themes. Der Weg für iPhone und iPad ist unverändert.
 
 ## Funktionsweise
 
-Auf iPhone und iPad (und am Desktop als Rückfall) rendert Obsidian die Notiz so, wie es das
-immer tut; Paperize wandelt dieses Ergebnis
-anschließend in eine kleine, plattformunabhängige Beschreibung der Seite um (Überschriften,
-Absätze, Listen, Tabellen, Bilder) und schreibt daraus direkt das PDF — ohne Druckdialog des
-Browsers, ohne externe Bibliothek, ohne Netz. Deshalb ist das Ergebnis auf dem Desktop und
-unter iOS identisch, und deshalb bleibt der Text markierbar, statt zum Bild von Text zu werden.
+Auf iPhone und iPad (und am Desktop als Rückfall) rendert Obsidian die Notiz so, wie es das immer tut; Paperize wandelt dieses Ergebnis anschließend in eine kleine, plattformunabhängige Beschreibung der Seite um (Überschriften, Absätze, Listen, Tabellen, Bilder) und schreibt daraus direkt das PDF — ohne Druckdialog des Browsers, ohne externe Bibliothek, ohne Netz. Deshalb ist das Ergebnis auf dem Desktop und unter iOS identisch, und deshalb bleibt der Text markierbar, statt zum Bild von Text zu werden.
 
 Zwei Konsequenzen folgen aus diesem Aufbau, beide bewusst:
 
-- **Was Obsidian als Grafik statt als Text zeichnet** (Formeln), lässt sich nicht als Text
-  übernehmen. Paperize markiert die Stelle, statt sie stillschweigend wegzulassen, und zählt
-  sie in der Notice nach dem Export mit. Eine Formel steht als `[Formel: E = mc^2]` mit ihrer
-  LaTeX-Quelle (nach 120 Zeichen gekürzt), oder als `[Formel]`, wenn die Quelle fehlt. Ein
-  Mermaid-Diagramm steht als Quelltext in einem Codeblock im PDF. Ein Callout steht als
-  Textzeilen ohne seinen Kasten (den Kasten zeichnet nur der Desktop-Stil).
-- **Live-Ansichten** wie Bases- oder Dataview-Blöcke sind kein statisches Markdown; sie
-  rendern als Bedienoberfläche und lassen sich in einem Dokument nicht sinnvoll abbilden.
+- **Was Obsidian als Grafik statt als Text zeichnet** (Formeln), lässt sich nicht als Text übernehmen. Paperize markiert die Stelle, statt sie stillschweigend wegzulassen, und zählt sie in der Notice nach dem Export mit. Eine Formel steht als `[Formel: E = mc^2]` mit ihrer LaTeX-Quelle (nach 120 Zeichen gekürzt), oder als `[Formel]`, wenn die Quelle fehlt. Ein Mermaid-Diagramm steht als Quelltext in einem Codeblock im PDF. Ein Callout steht als Textzeilen ohne seinen Kasten (den Kasten zeichnet nur der Desktop-Stil).
+- **Live-Ansichten** wie Bases- oder Dataview-Blöcke sind kein statisches Markdown; sie rendern als Bedienoberfläche und lassen sich in einem Dokument nicht sinnvoll abbilden.
 
 ### Standard-Markdown-Umfang & Graceful Degradation
 
-Dieser Abschnitt beschreibt den einfachen Stil (iPhone, iPad, Rückfall). Am Desktop wird
-gedruckt, was Obsidian zeichnet, Callouts und Diagramme erscheinen also gezeichnet.
+Dieser Abschnitt beschreibt den einfachen Stil (iPhone, iPad, Rückfall). Am Desktop wird gedruckt, was Obsidian zeichnet, Callouts und Diagramme erscheinen also gezeichnet.
 
-Paperize deckt einen bewusst begrenzten, gut getesteten Markdown-Umfang ab, siehe
-**Funktionen** oben. Alles, was Obsidian rendert und außerhalb dieses Umfangs liegt —
-Callouts, Mathe-Blöcke, Embeds und andere Plugin- oder Obsidian-spezifische Widgets —
-wird nicht kommentarlos verworfen, der Export läuft immer durch. Callouts und Ähnliches
-zeigen ihren Textinhalt als reinen Text im PDF; eine Formel ist mit ihrer LaTeX-Quelle
-markiert, etwa `[Formel: E = mc^2]`. Nach dem Export meldet eine Notice, wie
-viele Elemente auf diese Weise vereinfacht wurden, damit du weißt, wann sich ein
-Abgleich mit der Notiz lohnt.
+Paperize deckt einen bewusst begrenzten, gut getesteten Markdown-Umfang ab, siehe **Funktionen** oben. Alles, was Obsidian rendert und außerhalb dieses Umfangs liegt — Callouts, Mathe-Blöcke, Embeds und andere Plugin- oder Obsidian-spezifische Widgets — wird nicht kommentarlos verworfen, der Export läuft immer durch. Callouts und Ähnliches zeigen ihren Textinhalt als reinen Text im PDF; eine Formel ist mit ihrer LaTeX-Quelle markiert, etwa `[Formel: E = mc^2]`. Nach dem Export meldet eine Notice, wie viele Elemente auf diese Weise vereinfacht wurden, damit du weißt, wann sich ein Abgleich mit der Notiz lohnt.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/degradation.png" alt="Links eine Notiz mit Callout und Formel, rechts das erzeugte PDF mit dem Callout-Text und der Formel als Markierung [Formula: c = \sqrt{a^2 + b^2}] samt LaTeX-Quelle, dazu die Notice über ein vereinfachtes Element" width="600">
 
 ## Schriften & die Core-14-Grenze
 
-Das gilt für den einfachen Stil (iPhone, iPad, Rückfall). Am Desktop bettet das PDF die
-Schriften deines Themes ein.
+Das gilt für den einfachen Stil (iPhone, iPad, Rückfall). Am Desktop bettet das PDF die Schriften deines Themes ein.
 
-Paperize nutzt ausschließlich die **Adobe-Core-14-PDF-Standardschriften** (die
-Helvetica-, Times- und Courier-Familien) — die Schriften, die jeder PDF-Reader ohne
-eingebettete Schriftdatei darstellen kann. Das ist eine bewusste Abwägung, kein
-fehlendes Feature:
+Paperize nutzt ausschließlich die **Adobe-Core-14-PDF-Standardschriften** (die Helvetica-, Times- und Courier-Familien) — die Schriften, die jeder PDF-Reader ohne eingebettete Schriftdatei darstellen kann. Das ist eine bewusste Abwägung, kein fehlendes Feature:
 
 - PDFs bleiben winzig (keine eingebetteten Schriftdaten).
-- Keine Custom-Fonts, keine Theme-Schriften, keine nicht-lateinischen Schriften über die
-  WinAnsi-Abdeckung hinaus.
+- Keine Custom-Fonts, keine Theme-Schriften, keine nicht-lateinischen Schriften über die WinAnsi-Abdeckung hinaus.
 - Jedes PDF öffnet identisch in jedem Viewer, auf jeder Plattform.
 
-Wer eingebettete Custom-Fonts oder volle Unicode-Abdeckung braucht, ist bei Paperize an
-der falschen Adresse.
+Wer eingebettete Custom-Fonts oder volle Unicode-Abdeckung braucht, ist bei Paperize an der falschen Adresse.
 
 ## Datenschutz & Sicherheit
 
-Paperize läuft vollständig auf deinem Gerät: keine Netzwerkaufrufe, keine Telemetrie,
-kein Tracking. Bilder werden lokal dekodiert und neu kodiert; nichts wird aus dem Web
-geladen. Die PDF-Engine ist ein kleines, abhängigkeitsfreies Modul, das ins Plugin
-vendort wurde — vollständige Erklärung inklusive Build- und Attestations-Verfahren
-(das ausgelieferte `main.js` ist ein esbuild-Bundle aus `src/`, keine committete
-Quelldatei — die Attestation deckt das gebaute Artefakt ab) in
-[`SECURITY.de.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.de.md).
+Paperize läuft vollständig auf deinem Gerät: keine Netzwerkaufrufe, keine Telemetrie, kein Tracking. Bilder werden lokal dekodiert und neu kodiert; nichts wird aus dem Web geladen. Die PDF-Engine ist ein kleines, abhängigkeitsfreies Modul, das ins Plugin vendort wurde — vollständige Erklärung inklusive Build- und Attestations-Verfahren (das ausgelieferte `main.js` ist ein esbuild-Bundle aus `src/`, keine committete Quelldatei — die Attestation deckt das gebaute Artefakt ab) in [`SECURITY.de.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.de.md).
 
 ## Entwicklung
 
@@ -257,8 +165,7 @@ npm run gate        # typecheck + test + check:pure + build — vor jedem Commit
 npm run deploy      # build + cp manifest.json main.js styles.css → $OBSIDIAN_PLUGIN_DIR
 ```
 
-Architektur-Hinweise und Release-Prozess:
-[`AGENTS.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/AGENTS.md).
+Architektur-Hinweise und Release-Prozess: [`AGENTS.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/AGENTS.md).
 
 ## Dokumentation
 
@@ -268,5 +175,4 @@ Architektur-Hinweise und Release-Prozess:
 
 ## Lizenz
 
-Code: **AGPL-3.0-or-later** — siehe
-[`LICENSE`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/LICENSE).
+Code: **AGPL-3.0-or-later** — siehe [`LICENSE`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/LICENSE).
