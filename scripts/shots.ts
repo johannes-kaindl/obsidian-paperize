@@ -173,7 +173,6 @@ async function schliesseLeereBlaetter(cdp: Cdp): Promise<number> {
  *  DOM des Tabs an, bevor es es einblendet, und ein Vergleich gegen ein 0x0-Element wäre
  *  grün, während im Bild nichts steht. */
 async function settingsTabBereit(cdp: Cdp): Promise<boolean> {
-  await cdp.send('Page.bringToFront');
   const da = await pollUntil<boolean>(cdp, `
     const g = [...document.querySelectorAll(".setting-group")]
       .filter((e) => e.getBoundingClientRect().height > 1);
@@ -641,11 +640,9 @@ async function main(): Promise<void> {
           console.log(`      · Einstellungen ${s.eigenes ? 'als eigenes Fenster' : 'als Modal im Hauptfenster'}`);
         }
         ziel = settingsCdp;
-        await ziel.send('Page.bringToFront');
       } else if (settingsCdp) {
         // Zurück ins Hauptfenster, sonst misst der nächste Shot im falschen Dokument.
         await schliesseEinstellungen(cdp);
-        await cdp.send('Page.bringToFront');
         if (settingsCdp !== cdp) settingsCdp.close();
         settingsCdp = null;
       }
