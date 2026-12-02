@@ -1,4 +1,4 @@
-// vendored from code-kit@0.61.0, src/ts/pure/print-document.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from code-kit@0.97.0, src/ts/pure/print-document.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Build the self-contained HTML document that a PDF print run takes, and the `@page` block that
  *  sets its paper.
  *
@@ -7,7 +7,9 @@
  *  a blank `<webview>` via `printToPDF`. Everything here is a string function; no DOM, no I/O.
  *
  *  Safety contract (the strings come from a theme, a note title and a settings field):
- *  - Attribute values are escaped (`&`, `"`, `<`, `>`).
+ *  - Attribute values are escaped by `escapeHtmlAttr` (`&`, `"`, `'`, `<`, `>`); the apostrophe was added in Welle 36 (h1c) when the
+ *    private copy gave way to `html-escape`: a CSP value such as `default-src 'none'` or `script-src 'sha256-…'` is safe in an attribute
+ *    quoted with either quote, and the browser decodes it back to the same policy.
  *  - Inside `<style>` every `<` becomes the CSS escape `\3C ` (so `</style` cannot close the element
  *    and no `<script` survives); a `<` is never valid CSS outside a string, so no real rule changes.
  *  - Footer text is a CSS string: `\`, `"`, `<` and line breaks are escaped. Colour values are
@@ -16,6 +18,8 @@
  *    inherit custom properties.
  *  - `contentHtml` is trusted markup (the rendered note); the caller owns it, `csp` is the net.
  */
+
+import { escapeHtmlAttr } from "./html-escape";
 
 export interface PrintDocumentInput {
   /** The collected document CSS. */
@@ -31,10 +35,6 @@ export interface PrintDocumentInput {
   csp: string;
 }
 
-function escAttr(s: string): string {
-  return s.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
-}
-
 function safeStyle(css: string): string {
   return css.replace(/</g, "\\3C ");
 }
@@ -46,12 +46,12 @@ export function buildPrintDocument(input: PrintDocumentInput): string {
     .join("\n");
   return (
     "<!doctype html>\n" +
-    `<html class="${escAttr(input.htmlClass)}" lang="${escAttr(input.lang)}">\n` +
+    `<html class="${escapeHtmlAttr(input.htmlClass)}" lang="${escapeHtmlAttr(input.lang)}">\n` +
     "<head>\n<meta charset=\"utf-8\">\n" +
-    `<meta http-equiv="Content-Security-Policy" content="${escAttr(input.csp)}">\n` +
+    `<meta http-equiv="Content-Security-Policy" content="${escapeHtmlAttr(input.csp)}">\n` +
     (styles === "" ? "" : styles + "\n") +
     "</head>\n" +
-    `<body class="${escAttr(input.bodyClass)}" style="${escAttr(input.bodyStyle)}">${input.contentHtml}</body>\n</html>\n`
+    `<body class="${escapeHtmlAttr(input.bodyClass)}" style="${escapeHtmlAttr(input.bodyStyle)}">${input.contentHtml}</body>\n</html>\n`
   );
 }
 

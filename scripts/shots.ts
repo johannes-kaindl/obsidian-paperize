@@ -27,16 +27,8 @@
  * npm run shots -- --port 9391        # --port ist Pflicht, einen Standardport gibt es nicht
  * ```
  *
- * ⚠️ **Ein frisches Profil startet mit der GEBÜNDELTEN Obsidian-Version** (1.12.4), nicht
- * mit der aktualisierten (1.13.7) — und für die Settings-Bilder ist das ein Unterschied,
- * kein Detail: ab 1.13 zeichnet der Host die Einstellungen selbst (flache Überschriften,
- * eigenes Fenster), darunter zeichnet Paperize sie als einklappbare Gruppen. Die Bilder
- * sollen zeigen, was die Mehrheit sieht — also 1.13+. Die Version liegt im regulären
- * Profil als `.asar` und lässt sich hinüberkopieren:
- *
- * ```bash
- * cp ~/Library/Application\ Support/obsidian/obsidian-1.13.7.asar "$UD"/
- * ```
+ * ⚠️ **Ein frisches Profil startet mit der GEBÜNDELTEN Obsidian-Version**, die unter dem Floor 1.15.1 liegen kann; dann lädt das
+ * Plugin nicht. Die `.asar` der regulären Instanz ins Profil kopieren (`tools/obsidian-cdp/messlauf.sh` tut das).
  *
  * ⚠️ **Und die Oberfläche muss auf Englisch stehen** — `README.md` ist die kanonische
  * Fassung, und `README.de.md` bettet dieselben Bilder ein. Die Sprache ist app-weit:
@@ -463,7 +455,7 @@ const SHOTS: Shot[] = [
     imSettingsFenster: true,
     async run(cdp) {
       if (!(await settingsTabBereit(cdp))) return null;
-      // Die erste Gruppe IST „Output" — `SECTIONS` in src/obsidian/settings.ts führt sie
+      // Die erste Gruppe IST „Output" — `SECTIONS` in der Kit-App (src/vendor/kit-app/paperize/core/settings.ts) führt sie
       // zuerst, und das ist kein Zufall, sondern die Lehre aus 0.3.0: das Ausgabeziel gab
       // es seit 0.1.0 und war in einer flachen Liste unauffindbar.
       // Vor „Output" steht seit der Hilfe-Zeile (UI-STANDARD §8) eine eigene Gruppe: die erste Gruppe
@@ -631,14 +623,6 @@ async function main(): Promise<void> {
       'in der obsidian.json des Profils), dann neu starten.',
     );
   }
-  if (!lage.version.startsWith('1.13')) {
-    console.log(
-      `\n⚠️  Obsidian ${lage.version}: die Settings-Bilder zeigen dann den FALLBACK-Pfad\n` +
-      '   (einklappbare Gruppen), nicht das, was die Mehrheit sieht. Für die README-Bilder\n' +
-      '   die .asar aus dem regulären Profil ins Testprofil kopieren (Kopf dieser Datei).\n',
-    );
-  }
-
   await setWindowSize(cdp, FENSTER_BREITE, FENSTER_HOEHE);
 
   let settingsCdp: Cdp | null = null;

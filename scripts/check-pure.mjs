@@ -1,4 +1,4 @@
-// `src/core/` und der vendored Kit-Code muessen frei von obsidian-Importen bleiben —
+// Der vendorte Kit-Code (und der reine Teil der App, `kit-app/paperize/core`) muessen frei von obsidian-Importen bleiben —
 // das ist die Zusicherung, dass die Rechenlogik in Node/vitest testbar ist.
 //
 // Bewusst ein Script statt eines grep-Einzeilers in package.json: der Einzeiler
@@ -13,8 +13,8 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-const ROOTS = ["src/core", "src/vendor"];
-const EXCLUDED = ["src/vendor/kit-obsidian"];
+const ROOTS = ["src/vendor", "src/vendor/kit-app/paperize/core"];
+const EXCLUDED = ["src/vendor/kit-obsidian", "src/vendor/kit-app"];
 const FORBIDDEN = /(?:from|import)\s*\(?\s*["']obsidian(\/[^"']*)?["']/;
 
 function walk(dir) {

@@ -94,6 +94,7 @@ const PUNKTE = [
   'E2 ohne {version} wird überschrieben, nicht gezählt',
   'E5 Rückfrage vor dem Ersetzen: „Cancel“ lässt die Datei unverändert',
   'E6 Rückfrage vor dem Ersetzen: „Replace“ ersetzt sie',
+  'E7 Während die Rückfrage offen ist, steht noch kein Fortschritts-Hinweis',
   'E3 eigener Ordner wird angelegt und beschrieben',
   'E4 verbotene Zeichen im Schema werden bereinigt',
   'G1 Wikilink-Embed, Markdown-Bild und Inline-Bild landen als Bilder im PDF',
@@ -103,7 +104,7 @@ const PUNKTE = [
   'F1 getSettingDefinitions liefert die fünf Sektionen',
   'F2 alle Einstellungen sind über die Definitionen erreichbar',
   'F3 begrenzte Zahlenwerte sind Slider, keine Textfelder',
-  'F4 der Tab ist in fünf Sektionen gegliedert — auf einem der beiden Pfade',
+  'F4 der Tab ist in fünf Sektionen gegliedert',
   'F5 der gezeichnete Tab führt so viele Zeilen wie die Definitionen',
   'F6 die Hilfe-Zeile steht als erste Zeile oben im Settings-Tab',
   'F7 die Zeile «Look on desktop» (desktopProfile) steht in den Definitionen, mit den Optionen Papier und Bildschirm und dem Standard Papier',
@@ -216,9 +217,12 @@ async function readSettings(cdp: Cdp): Promise<Record<string, unknown>> {
 type Rueckfrage = 'ersetzen' | 'behalten';
 /** Hat der letzte exportNote() die Rückfrage gesehen? */
 let rueckfrageGesehen = false;
+/** Zahl der Fortschritts-Hinweise (Notice mit Knopf), die standen, während die Rückfrage offen war; -1 = keine Rückfrage. */
+let hinweiseBeiRueckfrage = -1;
 
 async function exportNote(cdp: Cdp, notePath: string, antwort: Rueckfrage = 'ersetzen'): Promise<string> {
   rueckfrageGesehen = false;
+  hinweiseBeiRueckfrage = -1;
   await clearNotices(cdp);
   const offen = await openExisting(cdp, notePath, 'preview');
   if (!offen) throw new Error(`Notiz ließ sich nicht öffnen oder rendern: ${notePath}`);
@@ -238,6 +242,8 @@ async function exportNote(cdp: Cdp, notePath: string, antwort: Rueckfrage = 'ers
   let text = await pollUntil<string>(cdp, ergebnis, 15_000, 250);
   if (text === '__RUECKFRAGE__') {
     rueckfrageGesehen = true;
+    await new Promise((r) => setTimeout(r, 400));
+    hinweiseBeiRueckfrage = await cdp.evaluate<number>(`return [...document.querySelectorAll(".notice")].filter((n) => n.querySelector("button")).length;`);
     await cdp.evaluate(`
       const knoepfe = [...document.querySelectorAll(".modal-container .modal-button-container button")];
       const ziel = ${antwort === 'ersetzen' ? 'knoepfe[knoepfe.length - 1]' : 'knoepfe[0]'};
@@ -502,9 +508,11 @@ async function pruefeDateiname(cdp: Cdp, vaultDir: string): Promise<void> {
   await new Promise((r) => setTimeout(r, 1100)); // mtime-Auflösung
   await exportNote(cdp, notiz, 'behalten');
   const gefragt = rueckfrageGesehen;
+  const hinweise = hinweiseBeiRueckfrage;
   await new Promise((r) => setTimeout(r, 800));
   const unveraendert = statSync(join(dir, 'Versionsnotiz.pdf')).mtimeMs === vorher;
   record('E5 Rückfrage vor dem Ersetzen: „Cancel“ lässt die Datei unverändert', gefragt && unveraendert, `Rückfrage ${gefragt ? 'erschien' : 'FEHLT'} · Datei ${unveraendert ? 'unverändert' : 'VERÄNDERT'}`);
+  record('E7 Während die Rückfrage offen ist, steht noch kein Fortschritts-Hinweis', hinweise === 0, hinweise < 0 ? 'Rückfrage FEHLT' : `${hinweise} Hinweis(e) mit Knopf bei offener Rückfrage`);
   await exportNote(cdp, notiz, 'ersetzen');
   await new Promise((r) => setTimeout(r, 800));
   const ersetzt = statSync(join(dir, 'Versionsnotiz.pdf')).mtimeMs > vorher;
@@ -539,7 +547,7 @@ async function pruefeDateiname(cdp: Cdp, vaultDir: string): Promise<void> {
 
 /* ------------------------------------------------------------ Teilen-Modus */
 
-/** Der Ordner, in den der Teilen-Modus schreibt (`writePdf`: `.paperize-export`, direkt im Vault-Stamm). */
+/** Der Ordner, in den der Teilen-Modus schreibt (Kit-App: `PAPERIZE_SHARE_DIR`, direkt im Vault-Stamm). */
 const TEILEN_ORDNER = '.paperize-export';
 
 /** Ersetzt `openWithDefaultApp` und `navigator.canShare` im Renderer für die Dauer der Teilen-Punkte: auf dem Desktop öffnet
@@ -779,7 +787,7 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
     );
   }
 
-  // Der Fallback-Pfad: dieselben Definitionen, nachgezeichnet in einklappbaren Sektionen.
+  // Der gezeichnete Tab: ab Floor 1.15.1 zeichnet allein der Host aus `getSettingDefinitions()` (kein `display()`).
   //
   // Die Messung trennt drei Ausgänge, statt sie zu einem `false` zu verrechnen: kein
   // Container (das Einstellungen-Fenster ist ab 1.13 ein eigenes Dokument — dann ist der
@@ -789,7 +797,7 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
   // (das Modal stand im Hauptfenster, nur der Selektor traf die Kit-Klasse nicht). Ein
   // Werkzeug, dessen Fehlschlag die falsche Ursache nennt, blockiert die Fehlersuche aktiv.
   const tabDom = await cdp.evaluate<{
-    container: string; version: string; collapsibles: number; headings: number; zeilen: number; titel: string[]; erste: string | null; knopf: string | null; bug: string | null;
+    container: string; version: string; headings: number; zeilen: number; titel: string[]; erste: string | null; knopf: string | null; bug: string | null;
   }>(`
     app.setting.open();
     app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
@@ -805,13 +813,10 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
     for (const [ort, doc] of docs) {
       const container = doc.querySelector(".vertical-tab-content.is-active") ?? doc.querySelector(".vertical-tab-content");
       if (!container) continue;
-      const collapsibles = [...container.querySelectorAll(".okit-collapsible")];
       const headings = [...container.querySelectorAll(".setting-item-heading")];
-      const quelle = collapsibles.length ? collapsibles : headings;
       return {
         container: ort,
         version,
-        collapsibles: collapsibles.length,
         headings: headings.length,
         // Ohne die Gruppen-Überschriften zählen: der native Renderer führt sie selbst als
         // .setting-item, und ein Vergleich mit der Definitionszahl ginge sonst um 5 daneben.
@@ -819,36 +824,24 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
         erste: container.querySelector(".setting-item")?.querySelector(".setting-item-name")?.textContent?.trim() ?? null,
         knopf: container.querySelector(".setting-item")?.querySelector("button")?.textContent?.trim() ?? null,
         bug: container.querySelector(".setting-item")?.querySelector(".extra-setting-button")?.getAttribute("aria-label") ?? null,
-        titel: quelle.map((s) => (
-          (s.querySelector(".okit-collapsible-title") ?? s.querySelector(".setting-item-name") ?? s).textContent ?? "?"
-        ).trim()),
+        titel: headings.map((s) => ((s.querySelector(".setting-item-name") ?? s).textContent ?? "?").trim()),
       };
     }
-    return { container: "", version, collapsibles: 0, headings: 0, zeilen: 0, titel: [], erste: null, knopf: null, bug: null };
+    return { container: "", version, headings: 0, zeilen: 0, titel: [], erste: null, knopf: null, bug: null };
   `);
 
   if (!tabDom.container) {
     const grund = 'Gegenstand nicht erreicht: kein .vertical-tab-content im verbundenen Fenster (dann per attachTo("settings", port) auf das Fenster ohne Workspace verbinden)';
-    unmeasured('F4 der Tab ist in fünf Sektionen gegliedert — auf einem der beiden Pfade', grund);
+    unmeasured('F4 der Tab ist in fünf Sektionen gegliedert', grund);
     unmeasured('F5 der gezeichnete Tab führt so viele Zeilen wie die Definitionen', grund);
     unmeasured('F6 die Hilfe-Zeile steht als erste Zeile oben im Settings-Tab', grund);
   } else {
-    // ⚠️ Zwei zulässige Ausgänge, nicht einer. Die Sektionsgliederung entsteht ab 1.13 durch
-    // den NATIVEN Renderer (`.setting-item-heading` je Gruppe, kein Collapse-Verhalten —
-    // `settings.ts` nennt das als bewusst akzeptierten Unterschied) und darunter durch den
-    // Fallback (`.okit-collapsible`). Ein Punkt, der nur die Collapsibles kennt, ist unter
-    // 1.13 dauerhaft rot bei intaktem Code — gemessen 2026-09-02: 0 Collapsibles, 5 native
-    // Headings, 23 Zeilen. Falsch ist allein das stumme Dritte: KEINE Gliederung, und genau
-    // das war der Ausgangsdefekt von 0.3.0 (17 Einstellungen ohne einen Abschnitts-Header,
-    // in der das vorhandene „Ausgabeziel" unauffindbar war).
-    const pfad = tabDom.collapsibles ? 'Fallback (einklappbar)' : 'nativ (Host zeichnet)';
     record(
-      'F4 der Tab ist in fünf Sektionen gegliedert — auf einem der beiden Pfade',
-      Math.max(tabDom.collapsibles, tabDom.headings) === 5,
-      `Obsidian ${tabDom.version} · ${pfad} · ${tabDom.collapsibles} einklappbar / ${tabDom.headings} native Header im ${tabDom.container}: ${tabDom.titel.join(' · ') || 'keine'}`,
+      'F4 der Tab ist in fünf Sektionen gegliedert',
+      tabDom.headings === 5,
+      `Obsidian ${tabDom.version} · ${tabDom.headings} Header im ${tabDom.container}: ${tabDom.titel.join(' · ') || 'keine'}`,
     );
-    // Beide Pfade speisen sich aus `groups()`. Driften sie auseinander, ist genau das der
-    // Defekt, den die Zweigleisigkeit riskiert — messbar an der Zeilenzahl.
+    // Der gezeichnete Tab und die Definitionen müssen dieselbe Zeilenzahl führen.
     record(
       'F5 der gezeichnete Tab führt so viele Zeilen wie die Definitionen',
       // +1: die Hilfe-Zeile ist keine Gruppen-Zeile und steht nicht in `defs.items`.
@@ -856,7 +849,7 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
       defs === null ? `${tabDom.zeilen} Zeilen, Definitionen nicht lesbar` : `${tabDom.zeilen} Zeilen im Tab, ${defs.items} in den Gruppen + 1 Hilfe-Zeile`,
     );
     // Gemessen am DOM des offenen Tabs, nicht an den Definitionen — der Host kann umsortieren.
-    // Geklickt wird nicht (der Klick oeffnete einen Browser); die URLs deckt tests/obsidian/help-row.test.ts.
+    // Geklickt wird nicht (der Klick oeffnete einen Browser); die URLs deckt der Kit-Test tests/apps/paperize/help-row.test.ts.
     record(
       'F6 die Hilfe-Zeile steht als erste Zeile oben im Settings-Tab',
       (tabDom.erste === 'Help' || tabDom.erste === 'Hilfe') && !!tabDom.knopf && !!tabDom.bug,
@@ -900,7 +893,7 @@ async function ladePluginFrisch(cdp: Cdp): Promise<boolean> {
   `);
 }
 
-const DRUCK_HOSTS = '.okit-print-host, .paperize-render-host, webview';
+const DRUCK_HOSTS = '.okit-print-host, .okit-render-note-host, webview';
 
 async function pruefeDesktopWeg(cdp: Cdp, vaultDir: string): Promise<void> {
   console.log('\nI · Desktop-Weg: Rückfall und Abbruch (Druck-Naht im Renderer ersetzt)');

@@ -1,11 +1,6 @@
-/* Paperize — styles */
+/* Paperize — styles. Kopie der Kit-Konstante PAPERIZE_CSS (obsidian-kit 0.116.0, src/apps/paperize/css.ts); nicht hier ändern. */
 
-/* Einklappbare Settings-Sektionen.
-   HERKUNFT: obsidian-kit#0.14.0, COLLAPSIBLE_CSS aus src/obsidian/collapsible.ts.
-   Das Kit exportiert das CSS als String, injiziert es aber bewusst nicht selbst — der
-   Consumer kopiert. Damit driftet die Kit-Konstante still von dieser Kopie: wer
-   collapsible.ts re-vendored, muss diesen Block von Hand mitziehen. Nur Theme-Variablen
-   (UI-STANDARD §3). */
+/* Einklappbare Settings-Sektionen (Kit: COLLAPSIBLE_CSS). */
 .okit-collapsible-header {
   display: flex; align-items: center; gap: var(--size-4-2);
   cursor: pointer; padding: var(--size-4-2) 0;
@@ -21,14 +16,9 @@
 .okit-collapsible-chevron { display: inline-flex; color: var(--text-muted); }
 .okit-collapsible-body { padding-top: var(--size-4-2); }
 .okit-collapsible-body.is-collapsed { display: none; }
-
-/* Unsichtbarer Host für den Desktop-Druckweg.
-   HERKUNFT: obsidian-kit#0.81.0, PRINT_TO_PDF_CSS aus src/obsidian/print-to-pdf.ts.
-   Das Kit exportiert das CSS als String, der Consumer kopiert; wer print-to-pdf.ts
-   re-vendored, zieht diesen Block von Hand mit. Kein Selektor "webview" (Store-Lint). */
+/* Unsichtbarer Host für den Desktop-Druckweg (Kit: PRINT_TO_PDF_CSS). Kein Selektor „webview“ (Store-Lint). */
 .okit-print-host { position: fixed; left: -10000px; top: 0; width: 794px; height: 1123px; }
-
-/* Desktop-Druckweg (Paperize): unsichtbarer Render-Container von der Breite des Satzspiegels
-   und ein Probe-Element, aus dem die ausgeschriebenen Seitenfarben gelesen werden. */
-.paperize-render-host { position: fixed; left: -10000px; top: 0; width: var(--paperize-render-width); }
-.paperize-color-probe { background-color: var(--background-primary); color: var(--text-muted); }
+/* Unsichtbarer Render-Host im Sichtbereich (Kit: RENDER_NOTE_CSS). */
+.okit-render-note-host { position: fixed; left: 0; top: 0; width: var(--okit-render-width, 800px); opacity: 0; pointer-events: none; z-index: -1; }
+/* Probe-Element für die Seitenfarben (Kit: NOTE_PDF_CSS). */
+.okit-note-pdf-probe { background-color: var(--background-primary); color: var(--text-muted); }

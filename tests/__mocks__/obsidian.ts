@@ -19,3 +19,14 @@ export class Setting {
   constructor(_containerEl: any) {}
 }
 export const Platform = { isDesktopApp: true };
+
+// Namen, die die vendorte App beim Import verlangt (der Verdrahtungstest lädt sie, ruft aber nichts davon).
+export class Modal {}
+export class Notice {}
+export class Component {}
+export class AbstractInputSuggest {}
+export const MarkdownRenderer = {};
+export const setIcon = (): void => {};
+export const requestUrl = (): void => {};
+export const normalizePath = (p: string): string => p;
+export const getLanguage = (): string => 'en';

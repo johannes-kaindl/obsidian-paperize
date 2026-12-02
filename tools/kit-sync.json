@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.96.0"
+      "ref": "0.116.0"
     },
     "code-kit": {
-      "ref": "0.34.0"
+      "ref": "0.97.0"
     }
   },
   "targets": [
@@ -19,7 +19,7 @@
           "../"
         ]
       ],
-      "ref": "0.96.0"
+      "ref": "0.116.0"
     },
     {
       "dir": "src/vendor/kit",
@@ -27,7 +27,16 @@
       "from": "src/pure",
       "modules": [
         "vault-path",
-        "mermaid-wait"
+        "mermaid-wait",
+        "frontmatter",
+        "output-target",
+        "link-target"
+      ],
+      "rewrite": [
+        [
+          "../vendor/code-kit/pure/",
+          "./"
+        ]
       ]
     },
     {
@@ -39,8 +48,16 @@
         "settings",
         "filename-template",
         "data-url",
-        "local-stamp"
-      ]
+        "local-stamp",
+        "html-escape",
+        "bytes-equal",
+        "cooperative-yield",
+        "ensure-dir",
+        "filename-policy",
+        "fold-case",
+        "run-state"
+      ],
+      "ref": "0.97.0"
     },
     {
       "dir": "src/vendor/kit-obsidian",
@@ -53,11 +70,17 @@
         "help-setting",
         "confirm",
         "share-export",
-        "setting-body-host"
+        "setting-body-host",
+        "path-reservation",
+        "resolve-link"
       ],
       "rewrite": [
         [
           "../vendor/code-kit/pure/",
+          "../kit/"
+        ],
+        [
+          "../pure/",
           "../kit/"
         ]
       ]
@@ -67,9 +90,10 @@
       "source": "code-kit",
       "from": "src/ts/web",
       "modules": [
-        "collect-css"
+        "collect-css",
+        "macrotask-pause"
       ],
-      "ref": "0.61.0"
+      "ref": "0.97.0"
     },
     {
       "dir": "src/vendor/kit",
@@ -79,7 +103,7 @@
         "print-document",
         "timeout"
       ],
-      "ref": "0.61.0"
+      "ref": "0.97.0"
     },
     {
       "dir": "src/vendor/kit",
@@ -124,7 +148,13 @@
       "from": "src/obsidian",
       "modules": [
         "inline-images",
-        "external-link-icon"
+        "external-link-icon",
+        "export-output",
+        "export-progress",
+        "render-note",
+        "replace-file-safely",
+        "plugin-language",
+        "note-pdf-export"
       ],
       "rewrite": [
         [
@@ -133,6 +163,10 @@
         ],
         [
           "../pure/",
+          "../kit/"
+        ],
+        [
+          "../vendor/code-kit/web/",
           "../kit/"
         ]
       ]
@@ -144,7 +178,7 @@
       "modules": [
         "fences"
       ],
-      "ref": "0.77.0"
+      "ref": "0.97.0"
     },
     {
       "dir": "src/vendor/kit",
@@ -155,7 +189,84 @@
         "run-exclusive",
         "error-message"
       ],
-      "ref": "0.76.0"
+      "ref": "0.97.0"
+    },
+    {
+      "dir": "src/vendor/kit-app/paperize",
+      "source": "obsidian-kit",
+      "from": "src/apps/paperize",
+      "modules": [
+        "index",
+        "strings",
+        "css"
+      ],
+      "rewrite": [
+        [
+          "../../vendor/code-kit/pure/",
+          "../../kit/"
+        ],
+        [
+          "../../vendor/code-kit/web/",
+          "../../kit/"
+        ],
+        [
+          "../../pure/",
+          "../../kit/"
+        ],
+        [
+          "../../obsidian/",
+          "../../kit-obsidian/"
+        ]
+      ],
+      "vendorJson": "src/vendor/kit-app"
+    },
+    {
+      "dir": "src/vendor/kit-app/paperize/core",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/paperize/core",
+      "rewrite": [
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/web/",
+          "../../../kit/"
+        ],
+        [
+          "../../../pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
+        ]
+      ],
+      "vendorJson": false
+    },
+    {
+      "dir": "src/vendor/kit-app/paperize/obsidian",
+      "source": "obsidian-kit",
+      "fromDir": "src/apps/paperize/obsidian",
+      "rewrite": [
+        [
+          "../../../vendor/code-kit/pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../vendor/code-kit/web/",
+          "../../../kit/"
+        ],
+        [
+          "../../../pure/",
+          "../../../kit/"
+        ],
+        [
+          "../../../obsidian/",
+          "../../../kit-obsidian/"
+        ]
+      ],
+      "vendorJson": false
     }
   ]
 }

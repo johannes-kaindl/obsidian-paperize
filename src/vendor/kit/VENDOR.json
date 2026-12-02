@@ -1,11 +1,11 @@
 {
   "source": "obsidian-kit",
-  "version": "0.96.0",
-  "sha": "6c68cb9",
-  "vendored": "pdf/*.ts, vault-path.ts, mermaid-wait.ts, print-css.ts, image-source.ts",
-  "code_kit_version": "0.34.0",
-  "code_kit_vendored": "i18n.ts, settings.ts, filename-template.ts, data-url.ts, local-stamp.ts, collect-css.ts (code-kit@0.61.0, c7271f6), print-document.ts (code-kit@0.61.0, c7271f6), timeout.ts (code-kit@0.61.0, c7271f6), fences.ts (code-kit@0.77.0, a363d7d), rel-path.ts (code-kit@0.76.0, 08a070a), run-exclusive.ts (code-kit@0.76.0, 08a070a), error-message.ts (code-kit@0.76.0, 08a070a)",
+  "version": "0.116.0",
+  "sha": "bca2434",
+  "vendored": "pdf/*.ts, vault-path.ts, mermaid-wait.ts, frontmatter.ts, output-target.ts, link-target.ts, print-css.ts, image-source.ts",
+  "code_kit_version": "0.97.0",
+  "code_kit_vendored": "i18n.ts, settings.ts, filename-template.ts, data-url.ts, local-stamp.ts, html-escape.ts, bytes-equal.ts, cooperative-yield.ts, ensure-dir.ts, filename-policy.ts, fold-case.ts, run-state.ts, collect-css.ts, macrotask-pause.ts, print-document.ts, timeout.ts, fences.ts, rel-path.ts, run-exclusive.ts, error-message.ts",
   "note": "Verbatim snapshot aus ZWEI Quellen. Never hand-edit. Pins in tools/kit-sync.json, re-vendor via tools/sync-kit.sh (zentrales kit-sync im Dach). Seit obsidian-kit 2ab1bb5 liegt die domaenenfreie pure-Teilmenge in code-kit; der Kopf jeder Datei nennt ihre Herkunft. Seit 0.22.0 laufen pdf/layout.ts und pdf/options.ts mit. obsidian/collapsible.ts liegt in ../kit-obsidian/, siehe dortige VENDOR.json.",
-  "code_kit_sha": "065b068",
+  "code_kit_sha": "d472452",
   "license": "AGPL-3.0-or-later"
 }
