@@ -87,7 +87,7 @@ const PUNKTE = [
   'D1 Export läuft trotz nicht unterstützter Elemente durch',
   'D2 Nicht Unterstütztes wird GEZÄHLT, nicht verschwiegen',
   'D3 Text um das Unbekannte herum bleibt erhalten',
-  'D4 Callout wird vereinfacht dargestellt, nicht verworfen',
+  'D4 Callout: der Inhalt steht im PDF',
   'D6 Formel steht als Markierung mit LaTeX-Quelle im PDF, nicht als Glyphen-Rest',
   'D5 Notiz ohne Inhalt erzeugt Meldung statt leerem PDF',
   'E1 {version} zählt hoch statt zu überschreiben',
@@ -459,7 +459,7 @@ async function pruefeDegradation(cdp: Cdp, vaultDir: string): Promise<void> {
       markiert ? 'Markierung „[Formula|Formel: E = mc^2]“ im PDF' : `Markierung fehlt (Glyphen-Rest „=2“: ${text.includes('=2') ? 'ja' : 'nein'})`,
     );
     record(
-      'D4 Callout wird vereinfacht dargestellt, nicht verworfen',
+      'D4 Callout: der Inhalt steht im PDF',
       text.includes('MARKCALLOUT'),
       text.includes('MARKCALLOUT') ? 'Callout-Text im PDF' : 'MARKCALLOUT fehlt — der Callout-Inhalt ging verloren',
     );
@@ -467,7 +467,7 @@ async function pruefeDegradation(cdp: Cdp, vaultDir: string): Promise<void> {
     const grund = 'Gegenstand nicht erreicht: kein PDF entstanden';
     unmeasured('D3 Text um das Unbekannte herum bleibt erhalten', grund);
     unmeasured('D6 Formel steht als Markierung mit LaTeX-Quelle im PDF, nicht als Glyphen-Rest', grund);
-    unmeasured('D4 Callout wird vereinfacht dargestellt, nicht verworfen', grund);
+    unmeasured('D4 Callout: der Inhalt steht im PDF', grund);
   }
 
   // Leere Notiz: eine Meldung, kein leeres PDF.

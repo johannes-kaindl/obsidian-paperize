@@ -32,11 +32,15 @@ Was die Engine nicht abbildet, wird vereinfacht dargestellt und gezählt, der Ex
 
 ## Begrenzte Zahlenwerte als Slider
 
-Ein Textfeld mit Guard im `onChange` verwirft eine Eingabe außerhalb der Grenzen still, die Anzeige lügt. Ein Slider macht den ungültigen Wert unmöglich (Regel: `.claude/rules/settings-tab.md`).
+Ein Textfeld mit Guard im `onChange` verwirft eine Eingabe außerhalb der Grenzen still, die Anzeige lügt. Ein Slider macht den ungültigen Wert unmöglich (Regel: `.claude/rules/kit-app.md`).
 
-## Settings über Definitionen, nicht über zwei Render-Pfade
+## Settings nur über Definitionen
 
-`getSettingDefinitions()` ist die eine Wahrheit, damit der native Host-Renderer (ab 1.13, mit Settings-Suche) und der Fallback (`display()`) nicht auseinanderlaufen (seit 0.3.3).
+`getSettingDefinitions()` ist die einzige Wahrheit; seit dem Floor 1.15.1 (2026-12-02) zeichnet allein der Host, der Fallback `display()` mit einklappbaren Sektionen ist entfallen.
+
+## Das Plugin trägt keinen eigenen Code (2026-12-02)
+
+Vorgabe Johannes: alles liegt im Kit, auch Fachlogik bei einem einzigen Verbraucher, Plugins vendoren nur. Paperize war einer von zwei Pilot-Repos des Umzugs. Preis: jede Fachänderung braucht Kit-Branch, Kit-Gate, Merge, Tag und Neu-Vendoring. Im Plugin bleiben Manifest, `main.ts`, `styles.css`, Doku, Build- und Release-Konfiguration, GUI-Treiber samt Fixtures und ein Verdrahtungstest.
 
 ## SDD-Artefakte außerhalb des Repos
 

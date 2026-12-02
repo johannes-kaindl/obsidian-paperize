@@ -6,6 +6,12 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
+- **Requires Obsidian 1.15.1 or newer** (before: 1.8.7). The settings tab is drawn by Obsidian itself; the collapsible fallback for older versions is gone.
+- **Callouts in the plain-style PDF** (iPhone, iPad, fallback) are drawn as boxes with a tinted background, a side bar and the title, instead of plain text lines.
+- **The question whether to replace an existing PDF now comes before anything is rendered**, and the progress notice appears only after you have answered it. Its text is now “Exporting…”.
+- **Replacing an existing PDF is crash-safe:** the new file is written next to it first and then moved into place, instead of truncating the old one. Two exports running at once with `{version}` no longer overwrite each other.
+- A byte-order mark in front of the opening frontmatter fence no longer counts as part of the block.
+- Internal: the plugin's code now lives in the shared library (obsidian-kit 0.116.0, code-kit 0.97.0) and is vendored into `src/vendor/`.
 - **Images in the desktop PDF are embedded by the shared kit module, and web and local images now behave the same as in Letterhead.** `https` images are fetched in the main process and embedded (15 seconds per image; one that cannot be loaded stays as it was), an image of unknown type is recognised from its bytes, now including WebP and SVG that arrive without a proper content type (before, those two were embedded with the generic type `application/octet-stream`). Nothing changes for normal PNG, JPEG or GIF images.
 - **A Mermaid diagram inside a callout, a quote or an embed is marked as a graphic in the vector PDF** (the PDF for iPhone, iPad and as fallback) instead of its labels printed as one word without spaces, whenever such a diagram has been drawn. The ordinary case stays as before: the vector PDF shows the diagram source as a code block.
 

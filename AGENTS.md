@@ -14,10 +14,10 @@ Obsidian-Plugin „Paperize": exportiert die aktive Notiz als sauberes, textsele
 ## Architecture principles
 
 - Kein `import` aus `electron`/`fs`, kein `require()`, kein `nodeintegration`: Der Desktop-Druck läuft über ein `<webview>`-Element hinter `Platform.isDesktopApp`, alles andere ist Obsidian-API + Browser-APIs → mobil-tauglich.
-- **Pure Engine vendored:** `src/vendor/kit/pdf/` ist die pure PDF-Engine aus dem Kit, per `tools/sync-kit.sh` übernommen, nicht von Hand editiert. Änderungen an der Engine gehören stromaufwärts ins Kit, nicht hier. **Den aktuellen Stand nennt `src/vendor/kit/VENDOR.json`, nicht diese Zeile** (eine Versionsnummer in der Prosa altert still).
-- **DOM→IR-Seam:** `src/vendor/kit/pdf/dom-to-ir.ts` ist der einzige Ort, an dem Obsidians gerenderter Markdown-DOM und die pure Engine sich berühren. Nicht unterstützte Elemente werden zu `{ type: 'unsupported' }`-Blöcken (Degradation, kein Abbruch); der Zähler treibt die Zusammenfassungs-Notice in `main.ts`.
-- Reine Funktionen (`src/core/*`, `src/vendor/kit/*`) sind frei von Obsidian-Imports und damit in Node/vitest testbar; `npm run check:pure` erzwingt das. Die Grenze verläuft bei „pure", nicht bei „vendored": ein neues Obsidian-gekoppeltes Kit-Modul gehört nach `src/vendor/kit-obsidian/` (einziger Eintrag in `EXCLUDED` von `scripts/check-pure.mjs`), nicht in eine weitere Skript-Ausnahme.
-- **Settings-Tab zweigleisig, `getSettingDefinitions()` ist die eine Wahrheit:** Wer eine Einstellung hinzufügt, ergänzt `groups()` — **nie einen der beiden Render-Pfade einzeln**, sonst driften sie auseinander. `SECTIONS` bleibt die pure Tabelle.
+- **Das Plugin trägt keinen eigenen Fachcode:** `src/obsidian/main.ts` ruft nur `mountPaperize`; App und PDF-Engine sind aus dem obsidian-kit vendort (`src/vendor/kit-app/paperize/`, `src/vendor/kit/pdf/`) und werden stromaufwärts geändert, nie hier. **Den Stand nennen die `VENDOR.json`, nicht diese Zeile.**
+- **DOM→IR-Seam:** `src/vendor/kit/pdf/dom-to-ir.ts` ist der einzige Ort, an dem Obsidians gerenderter Markdown-DOM und die pure Engine sich berühren. Nicht unterstützte Elemente werden zu `{ type: 'unsupported' }`-Blöcken (Degradation, kein Abbruch); der Zähler treibt die Zusammenfassungs-Notice.
+- Die pure vendorte Schicht ist frei von Obsidian-Imports; `npm run check:pure` erzwingt das. Die Grenze verläuft bei „pure“, nicht bei „vendored“: Obsidian-gekoppelte Module gehören nach `src/vendor/kit-obsidian/` bzw. `kit-app/`.
+- **Einstellungen:** `getSettingDefinitions()` ist die einzige Wahrheit, Obsidian zeichnet nativ (`minAppVersion` 1.15.1).
 - **Core-14-Schriften only im Vektor-Weg** (iPhone, iPad, Rückfall): keine eingebetteten Schriften, keine Custom-Fonts — bewusste Grenze, nicht „noch nicht implementiert". Der Desktop-Weg bettet die Schriften des Themes ein. Warum und Aufbau: `docs/internal/decisions.md`, `docs/internal/architecture.md`.
 
 ## Commands
@@ -26,7 +26,7 @@ Obsidian-Plugin „Paperize": exportiert die aktive Notiz als sauberes, textsele
 npm run typecheck   # tsc --noEmit
 npm run typecheck:test # tsc -p tsconfig.test.json (src + tests)
 npm test            # check-no-abs-paths + check-no-nul-bytes + vitest
-npm run check:pure  # verweigert 'obsidian'-Imports in src/core + src/vendor
+npm run check:pure  # verweigert 'obsidian'-Imports im puren vendorten Code
 npm run build       # typecheck + esbuild --production → main.js (Build-Artefakt)
 npm run gate        # typecheck + typecheck:test + typecheck:scripts + test + check:pure + lint + build
 npm run smoke:gui   # GUI-Smoke gegen ein LAUFENDES Obsidian (docs/SMOKE.md)
@@ -55,14 +55,11 @@ Releases erzeugt **GitHub Actions** (`.github/workflows/release.yml`), getrigger
 
 ## Context index
 
-- Bevor du Einstellungen änderst oder den Settings-Tab anfasst (`src/obsidian/settings.ts`, `main.ts`, vendorte Settings-Bausteine): `.claude/rules/settings-tab.md`.
+- Bevor du die App änderst (Einstellungen, Dateiname und Pfade, Export-DOM, Desktop-Druckweg) oder im GUI-Smoke bzw. der Druck-Matrix misst: `.claude/rules/kit-app.md`.
 - Bevor du etwas unter `src/vendor/` änderst, das Kit hebst oder `scripts/check-pure.mjs` anfasst: `.claude/rules/vendor-kit.md`.
-- Bevor du Dateiname-Schema, Ausgabepfade oder `{version}` änderst: `.claude/rules/dateiname-und-pfade.md`.
-- Bevor du den DOM→IR-Weg, Bilder oder Datumsformatierung in `main.ts` anfasst: `.claude/rules/export-dom.md`.
-- Bevor du den Desktop-Druckweg (`export-desktop.ts`, `desktop-print.ts`) oder die Druck-Matrix (`scripts/print-matrix.ts`) anfasst: `.claude/rules/export-desktop.md`.
 - Bevor du den GUI-Smoke änderst oder eine Gegenprobe fährst: `.claude/rules/gui-smoke-gegenprobe.md`, `docs/SMOKE.md`; Treiber-Regeln des Dachs in `../.claude/rules/gui-smoke-treiber.md`.
 - Vor Änderungen an Modul-Layout, Schichten, Markdown-Umfang oder Release-Weg: `docs/internal/architecture.md`.
-- Bevor du eine Altentscheidung (Zero-Build, Core-14, kein Node-API, Degradation, Slider, Settings-Definitionen, SDD-Ablage) übernimmst: `docs/internal/decisions.md`.
+- Bevor du eine Altentscheidung (Zero-Build, Core-14, kein Node-API, Degradation, Slider, Settings-Definitionen, kein eigener Plugin-Code, SDD-Ablage) übernimmst: `docs/internal/decisions.md`.
 - Vor einem Release oder Store-Rescan: `../.claude/rules/release-und-store.md`, Skills `plugin-release-setup` und `store-rescan`.
 - Vor UI-Arbeit: `../UI-STANDARD.md`, `../.claude/rules/ui-bausteine.md`.
 

@@ -37,16 +37,9 @@ python3 -c 'import json,time;json.dump({"vaults":{"paperize0001":{"path":"'"$STA
 npm run smoke:gui -- --port 9333
 ```
 
-ⓘ **Ein frisches Profil startet mit der gebündelten Obsidian-Version** (hier 1.12.4), während das reguläre sich intern aktualisiert hat (1.13.7). Das ist kein Nachteil, sondern **die Wahl der Prüflage — und man kann sie umschalten.** Die aktualisierte Version liegt im regulären Profil als `.asar`; ein `cp` ins Testprofil genügt, ein `rm` schaltet zurück:
+ⓘ **Ein frisches Profil startet mit der gebündelten Obsidian-Version**, die unter dem Floor 1.15.1 liegen kann; dann lädt das Plugin nicht. Die `.asar` der regulären Instanz ins Profil kopieren (`../tools/obsidian-cdp/messlauf.sh` tut das). Ab Floor 1.15.1 zeichnet nur noch der Host die Einstellungen aus `getSettingDefinitions()`, in einem eigenen Dokument, das `notices()` und die F4-Messung über `activeDocument` mitlesen.
 
-```bash
-cp ~/Library/Application\ Support/obsidian/obsidian-1.13.7.asar /tmp/obs-paperize/   # → 1.13.7
-rm /tmp/obs-paperize/obsidian-*.asar                                                  # → gebündelte Version
-```
-
-Für Paperize ist das kein Detail, sondern der einzige Weg, **beide** Settings-Pfade zu messen: unter 1.12.4 zeichnet der Fallback fünf einklappbare Sektionen, ab 1.13 rendert der Host aus `getSettingDefinitions()` nativ (fünf `.setting-item-heading`, **kein** Collapse-Verhalten — so in `settings.ts` als bewusst akzeptiert vermerkt) und legt die Einstellungen in ein eigenes Dokument, das `notices()` und die F4-Messung über `activeDocument` mitlesen.
-
-## Was er prüft (29 Punkte, gegen 1.12.4 und 1.13.7 belegt)
+## Was er prüft (52 Punkte, zuletzt gegen 1.15.1 belegt)
 
 | Abschnitt | Inhalt |
 |---|---|
@@ -54,12 +47,16 @@ Für Paperize ist das kein Detail, sondern der einzige Weg, **beide** Settings-P
 | **B** Grundfall | PDF entsteht neben der Notiz · ist ein PDF · Notice nennt den Pfad · **Vektor-Text in Core-14-Schriften, kein `/FontFile`** |
 | **C** DOM→IR | Überschriften/Auszeichnung · Listen + Blockzitat · Tabelle · **Codeblöcke ohne Platzhalter im Fließtext** · **Task-Kästchen** · Bild als `/DCTDecode` · WinAnsi-Kodierung (Latin-1, ASCII-Ersatz, Unmappbares weggelassen) · Linktext |
 | **D** Degradation | Export läuft durch · **Nichtunterstütztes wird GEZÄHLT** · Text drumherum bleibt · Callout bleibt · leere Notiz meldet statt leerem PDF |
-| **E** Dateiname | `{version}` zählt hoch · ohne `{version}` wird überschrieben, **aber erst nach Rückfrage** (Cancel lässt die Datei, Replace ersetzt sie) · eigener Ordner wird angelegt · verbotene Zeichen werden bereinigt (kein Phantom-Ordner) |
-| **F** Settings | `getSettingDefinitions()` liefert 5 Sektionen · genau 20 Einträge (= Settings-Suche) · **die Zeile «Look on desktop» (`desktopProfile`) mit den Optionen Papier und Bildschirm und dem Standard Papier (F7)** · 5 Slider statt Textfelder · **fünf Sektionen auf einem der beiden Pfade** (einklappbar < 1.13, nativ ab 1.13) · gezeichnete Zeilen = Definitionszeilen |
+| **E** Dateiname | `{version}` zählt hoch · ohne `{version}` wird überschrieben, **aber erst nach Rückfrage** (Cancel lässt die Datei, Replace ersetzt sie; während sie offen ist, steht kein Fortschritts-Hinweis, E7) · eigener Ordner wird angelegt · verbotene Zeichen werden bereinigt (kein Phantom-Ordner) |
+| **F** Settings | `getSettingDefinitions()` liefert 5 Sektionen · genau 20 Einträge (= Settings-Suche) · **die Zeile «Look on desktop» (`desktopProfile`) mit den Optionen Papier und Bildschirm und dem Standard Papier (F7)** · 5 Slider statt Textfelder · **der gezeichnete Tab führt fünf Sektions-Überschriften** · gezeichnete Zeilen = Definitionszeilen |
 
 **Nicht mechanisch geprüft und deshalb im Protokoll ausdrücklich genannt:** wie das PDF *aussieht* — Umbruchästhetik, Waisen-/Witwenwirkung, Grauwert, Bildqualität nach der JPEG-Re-Kodierung. Dafür bleibt der Blick ins Dokument (`--keep`).
 
 ## Durchläufe
+
+### 2026-12-02 · Obsidian 1.15.1 (Zweitinstanz, Port 9787, `messlauf.sh`) · 52/52 grün, E7 neu, Plugin ist die vendorte Kit-App
+
+Stand `fd2928e` (obsidian-kit 0.116.0, code-kit 0.97.0), Fokus-Lock, frisches Profil mit fremdem HOME, 77 s: 52 grün, 0 rot, 0 übersprungen, 0 nichts gemessen. Neu E7: während die Rückfrage „PDF ersetzen?“ offen ist, steht kein Fortschritts-Hinweis. F4 misst nur noch den nativen Tab (fünf Überschriften, 21 Zeilen = 20 + Hilfe). Gegenprobe zu E7 über die Quelle (`startExportProgress` vor die Zielauflösung geschoben, `src/vendor/kit-app/paperize/obsidian/app.ts`): genau E7 rot (1 Hinweis), 51 grün · 1 rot; danach `git checkout` der Datei. README-Aufnahme am selben Tag: `hero.png` ist byte-gleich zur Aufnahme mit dem Stand vor dem Umzug (`8b67973`), das Desktop-PDF-Layout hat sich also nicht geändert. Nicht gelaufen: die Druck-Matrix (`smoke:print`) und alles am iPhone.
 
 ### 2026-09-02 · Obsidian 1.12.4 (Zweitinstanz, Port 9333) · 29/29 grün
 

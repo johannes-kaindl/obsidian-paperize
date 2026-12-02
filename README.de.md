@@ -14,14 +14,14 @@ Ein Obsidian-Plugin, das die aktive Notiz als sauberes, textselektierbares **PDF
 - **Am Desktop sieht das PDF aus wie deine Notiz.** Callouts behalten ihren Kasten, Mermaid-Diagramme und Formeln werden gezeichnet, Schriften und Farben deines Themes werden übernommen, die Schriften eingebettet. Zwei Looks: **Papier** (weißer Grund, dunkler Text, dünne Linien, spart Tinte, unabhängig von den Farben des Themes; der Standard) und **Wie in Obsidian** (das Theme, wie es ist, auch mit dunklem Grund). Siehe [Zwei Looks am Desktop](#zwei-looks-am-desktop).
 - **Zweisprachige Oberfläche (Deutsch / Englisch):** Befehle, Einstellungen und Hinweise folgen automatisch der Anzeigesprache von Obsidian — keine separate Einstellung.
 - **Standard-Markdown-Umfang:** Überschriften, Absätze, Bold/Italic/Inline-Code, verschachtelte geordnete und ungeordnete Listen, Blockquotes, Trennlinien, Links, Bilder (zu JPEG re-encodiert), Codeblöcke und einfache Tabellen.
-- **Graceful Degradation, nie ein gescheiterter Export:** Elemente außerhalb dieses Umfangs (Callouts, Mathe, Embeds und andere Obsidian-spezifische Renderings) werden nicht kommentarlos verworfen, sondern vereinfacht dargestellt (Callouts und Ähnliches als reiner Text, eine Formel als Markierung mit ihrer LaTeX-Quelle) — der Export scheitert nie. Eine Zusammenfassungs-Notice nach dem Export zeigt, wie viele Elemente vereinfacht wurden, damit du bei Bedarf gegen die Notiz prüfen kannst.
+- **Graceful Degradation, nie ein gescheiterter Export:** Elemente außerhalb dieses Umfangs (Mathe, Embeds und andere Obsidian-spezifische Renderings) werden nicht kommentarlos verworfen, sondern vereinfacht dargestellt (Embeds und Ähnliches als reiner Text, eine Formel als Markierung mit ihrer LaTeX-Quelle) — der Export scheitert nie. Callouts werden als Kasten mit Titel gezeichnet. Eine Zusammenfassungs-Notice nach dem Export zeigt, wie viele Elemente vereinfacht wurden, damit du bei Bedarf gegen die Notiz prüfen kannst.
 - **Vier Ausgabeziele**, wählbar in den Einstellungen: neben der Notiz (Standard), der Obsidian-Anhangordner, ein eigener Ordner, oder Teilen/Öffnen außerhalb des Vaults (mobiles Teilen-Menü bzw. Standard-App des Betriebssystems am Desktop).
 - **Zwei Ergebnisse, ein Plugin.** Am Desktop lässt Paperize die Browser-Engine von Obsidian die Notiz drucken (so sieht sie aus wie die Notiz). Auf iPhone und iPad und überall, wo das nicht verfügbar ist, schreibt `main.js` das Vektor-PDF mit der kleinen Engine unten selbst (`isDesktopOnly: false`). Scheitert der Desktop-Weg, sagt Paperize es in einer Notice und exportiert im einfachen Stil.
-- **Zur Laufzeit abhängigkeitsfrei, keine Netzwerkzugriffe, keine Telemetrie.** Der PDF-Writer ist eine kleine, pure Engine, vendort unter `src/vendor/kit/pdf/` (aus `obsidian-kit@0.8.0`) — keine Drittanbieter-PDF-Bibliothek, kein `fetch`, nichts verlässt dein Gerät. Vollständige Erklärung: [`SECURITY.de.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.de.md).
+- **Zur Laufzeit abhängigkeitsfrei, keine Telemetrie.** Der Code des Plugins samt dem kleinen, puren PDF-Writer ist aus `obsidian-kit` nach `src/vendor/` vendort (Stände in den `VENDOR.json`) — keine Drittanbieter-PDF-Bibliothek. Der einzige Netzzugriff holt `https`-Bilder, die deine Notiz selbst einbettet. Vollständige Erklärung: [`SECURITY.de.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.de.md).
 
 ## Voraussetzungen
 
-- **Obsidian 1.8.7** oder neuer (das Plugin folgt der Anzeigesprache der App; dafür braucht es die `getLanguage()`-API, die es erst ab dieser Version gibt).
+- **Obsidian 1.15.1** oder neuer.
 - Desktop **und** iPhone/iPad — auf beiden ein echtes PDF; das PDF im Theme-Stil ist ein Desktop-Feature.
 - Sonst nichts: keine externe PDF-Bibliothek, kein Netzzugriff, keine Begleit-App.
 
@@ -66,7 +66,7 @@ Beginnt die Notiz mit einer **eigenen Überschrift**, bleibt diese stehen und da
 
 Der Einstellungen-Tab ist in fünf Sektionen gegliedert; **Ausgabe** steht vorn und enthält Ausgabeziel und Dateiname-Schema.
 
-Ab **Obsidian 1.13** zeichnet Obsidian die Einstellungen selbst — dadurch findet die Einstellungs-Suche jede Zeile, und die Sektionen erscheinen dort als schlichte Überschriften. Unter **älteren Versionen** zeichnet das Plugin dieselben Sektionen als einklappbare Gruppen, mit *Ausgabe* aufgeklappt; die übrigen merken sich, ob du sie offen gelassen hast.
+Obsidian zeichnet die Einstellungen selbst, dadurch findet die Einstellungs-Suche jede Zeile; die Sektionen erscheinen als schlichte Überschriften.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-output.png" alt="Die Sektion Ausgabe im Einstellungs-Tab: Ausgabeziel auf „neben der Notiz“ und das Feld Dateiname-Schema mit dem Standardwert {title}" width="600">
 
@@ -127,14 +127,14 @@ Auf iPhone und iPad (und am Desktop als Rückfall) rendert Obsidian die Notiz so
 
 Zwei Konsequenzen folgen aus diesem Aufbau, beide bewusst:
 
-- **Was Obsidian als Grafik statt als Text zeichnet** (Formeln), lässt sich nicht als Text übernehmen. Paperize markiert die Stelle, statt sie stillschweigend wegzulassen, und zählt sie in der Notice nach dem Export mit. Eine Formel steht als `[Formel: E = mc^2]` mit ihrer LaTeX-Quelle (nach 120 Zeichen gekürzt), oder als `[Formel]`, wenn die Quelle fehlt. Ein Mermaid-Diagramm steht als Quelltext in einem Codeblock im PDF. Ein Callout steht als Textzeilen ohne seinen Kasten (den Kasten zeichnet nur der Desktop-Stil).
+- **Was Obsidian als Grafik statt als Text zeichnet** (Formeln), lässt sich nicht als Text übernehmen. Paperize markiert die Stelle, statt sie stillschweigend wegzulassen, und zählt sie in der Notice nach dem Export mit. Eine Formel steht als `[Formel: E = mc^2]` mit ihrer LaTeX-Quelle (nach 120 Zeichen gekürzt), oder als `[Formel]`, wenn die Quelle fehlt. Ein Mermaid-Diagramm steht als Quelltext in einem Codeblock im PDF. Ein Callout wird als Kasten mit Titel gezeichnet.
 - **Live-Ansichten** wie Bases- oder Dataview-Blöcke sind kein statisches Markdown; sie rendern als Bedienoberfläche und lassen sich in einem Dokument nicht sinnvoll abbilden.
 
 ### Standard-Markdown-Umfang & Graceful Degradation
 
-Dieser Abschnitt beschreibt den einfachen Stil (iPhone, iPad, Rückfall). Am Desktop wird gedruckt, was Obsidian zeichnet, Callouts und Diagramme erscheinen also gezeichnet.
+Dieser Abschnitt beschreibt den einfachen Stil (iPhone, iPad, Rückfall). Am Desktop wird gedruckt, was Obsidian zeichnet, Diagramme und Formeln erscheinen also gezeichnet.
 
-Paperize deckt einen bewusst begrenzten, gut getesteten Markdown-Umfang ab, siehe **Funktionen** oben. Alles, was Obsidian rendert und außerhalb dieses Umfangs liegt — Callouts, Mathe-Blöcke, Embeds und andere Plugin- oder Obsidian-spezifische Widgets — wird nicht kommentarlos verworfen, der Export läuft immer durch. Callouts und Ähnliches zeigen ihren Textinhalt als reinen Text im PDF; eine Formel ist mit ihrer LaTeX-Quelle markiert, etwa `[Formel: E = mc^2]`. Nach dem Export meldet eine Notice, wie viele Elemente auf diese Weise vereinfacht wurden, damit du weißt, wann sich ein Abgleich mit der Notiz lohnt.
+Paperize deckt einen bewusst begrenzten, gut getesteten Markdown-Umfang ab, siehe **Funktionen** oben. Alles, was Obsidian rendert und außerhalb dieses Umfangs liegt — Mathe-Blöcke, Embeds und andere Plugin- oder Obsidian-spezifische Widgets — wird nicht kommentarlos verworfen, der Export läuft immer durch. Solche Elemente zeigen ihren Textinhalt als reinen Text im PDF (Callouts werden als Kasten gezeichnet); eine Formel ist mit ihrer LaTeX-Quelle markiert, etwa `[Formel: E = mc^2]`. Nach dem Export meldet eine Notice, wie viele Elemente auf diese Weise vereinfacht wurden, damit du weißt, wann sich ein Abgleich mit der Notiz lohnt.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/degradation.png" alt="Links eine Notiz mit Callout und Formel, rechts das erzeugte PDF mit dem Callout-Text und der Formel als Markierung [Formula: c = \sqrt{a^2 + b^2}] samt LaTeX-Quelle, dazu die Notice über ein vereinfachtes Element" width="600">
 
@@ -152,14 +152,14 @@ Wer eingebettete Custom-Fonts oder volle Unicode-Abdeckung braucht, ist bei Pape
 
 ## Datenschutz & Sicherheit
 
-Paperize läuft vollständig auf deinem Gerät: keine Netzwerkaufrufe, keine Telemetrie, kein Tracking. Bilder werden lokal dekodiert und neu kodiert; nichts wird aus dem Web geladen. Die PDF-Engine ist ein kleines, abhängigkeitsfreies Modul, das ins Plugin vendort wurde — vollständige Erklärung inklusive Build- und Attestations-Verfahren (das ausgelieferte `main.js` ist ein esbuild-Bundle aus `src/`, keine committete Quelldatei — die Attestation deckt das gebaute Artefakt ab) in [`SECURITY.de.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.de.md).
+Paperize läuft auf deinem Gerät: keine Telemetrie, kein Tracking. Bilder werden lokal dekodiert und neu kodiert; der einzige Netzzugriff holt `https`-Bilder, die deine Notiz selbst einbettet. Die PDF-Engine ist ein kleines, abhängigkeitsfreies Modul, das ins Plugin vendort wurde — vollständige Erklärung inklusive Build- und Attestations-Verfahren (das ausgelieferte `main.js` ist ein esbuild-Bundle aus `src/`, keine committete Quelldatei — die Attestation deckt das gebaute Artefakt ab) in [`SECURITY.de.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.de.md).
 
 ## Entwicklung
 
 ```bash
 npm run typecheck   # tsc --noEmit
 npm test            # vitest run --passWithNoTests
-npm run check:pure  # verweigert 'obsidian'-Imports in src/core + src/vendor
+npm run check:pure  # verweigert 'obsidian'-Imports im puren vendorten Code
 npm run build       # typecheck + esbuild --production → main.js
 npm run gate        # typecheck + test + check:pure + build — vor jedem Commit
 npm run deploy      # build + cp manifest.json main.js styles.css → $OBSIDIAN_PLUGIN_DIR

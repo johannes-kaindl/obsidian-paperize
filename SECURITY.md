@@ -28,4 +28,4 @@ Every release is published through GitHub Actions, which signs the built files w
 gh attestation verify main.js --repo johannes-kaindl/obsidian-paperize
 ```
 
-This proves provenance (which workflow, which commit built it) — for a line-by-line audit of behavior, read `src/` (in particular `src/core/` and `src/vendor/kit/pdf/`, which are Obsidian-free and unit-tested).
+This proves provenance (which workflow, which commit built it) — for a line-by-line audit of behavior, read `src/` (in particular `src/vendor/kit-app/paperize/` and `src/vendor/kit/pdf/`, which are Obsidian-free and unit-tested).

@@ -14,17 +14,17 @@ An Obsidian plugin that exports the active note as a clean, text-selectable **PD
 - **On desktop, the PDF looks like your note.** Callouts keep their box, Mermaid diagrams and formulas are drawn, and the fonts and colours of your theme carry over, with the fonts embedded. Two looks: **Paper** (white page, dark text, thin lines, saves ink, independent of the theme's colours; the default) and **As in Obsidian** (the theme as it is, including a dark page). See [Two looks on desktop](#two-looks-on-desktop).
 - **Bilingual UI (English / German):** commands, settings, and notices follow your Obsidian display language automatically — no separate setting.
 - **Standard Markdown scope:** headings, paragraphs, bold/italic/inline code, nested ordered and unordered lists, blockquotes, horizontal rules, links, images (re-encoded as JPEG), fenced code blocks, and simple tables.
-- **Graceful degradation, never a failed export:** on iPhone and iPad (and when the desktop path is not available), elements outside that scope (callouts, math, embeds, and other Obsidian-specific rendering) are simplified instead of breaking the export: callouts and the like become plain text, a formula becomes a marker with its LaTeX source. A single summary notice tells you how many elements were simplified so you can check the source note if it matters.
+- **Graceful degradation, never a failed export:** on iPhone and iPad (and when the desktop path is not available), elements outside that scope (math, embeds, and other Obsidian-specific rendering) are simplified instead of breaking the export: embeds and the like become plain text, a formula becomes a marker with its LaTeX source. Callouts are drawn as boxes with their title. A single summary notice tells you how many elements were simplified so you can check the source note if it matters.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/degradation.png" alt="A note with a callout and a formula on the left, the exported PDF on the right showing the callout text and the formula marked as [Formula: c = \sqrt{a^2 + b^2}] with its LaTeX source, with the notice reporting that one element was simplified" width="600">
 
 - **Four output destinations**, chosen in settings: next to the note (default), the Obsidian attachment folder, a custom folder, or share/open out of the vault (the mobile share sheet, or the OS default app on desktop).
 - **Two results, one plugin.** On desktop Paperize lets Obsidian's own browser engine print the note (so it looks like the note). On iPhone and iPad, and whenever that is not available, `main.js` writes the vector PDF itself with the small engine below (`isDesktopOnly: false`). If the desktop path fails, Paperize says so in a notice and exports in the plain style instead.
-- **Dependency-free at runtime, no network, no telemetry.** The PDF writer is a small, pure engine vendored under `src/vendor/kit/pdf/` (from `obsidian-kit@0.8.0`) — no third-party PDF library, no `fetch`, nothing leaves your device. See [`SECURITY.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.md) for the full statement.
+- **Dependency-free at runtime, no telemetry.** The plugin's code, including the small pure PDF writer, is vendored from `obsidian-kit` into `src/vendor/` (versions in the `VENDOR.json` files) — no third-party PDF library. The only network access is fetching `https` images that your note itself embeds. See [`SECURITY.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.md) for the full statement.
 
 ## Requirements
 
-- **Obsidian 1.8.7** or newer (the plugin follows the app's display language, which needs the `getLanguage()` API introduced in that version).
+- **Obsidian 1.15.1** or newer.
 - Desktop **and** iPhone/iPad — a real PDF on both; the theme-style PDF is a desktop feature.
 - Nothing else: no external PDF library, no network access, no companion app.
 
@@ -69,7 +69,7 @@ If the note **starts with its own heading**, that heading stays where it is and 
 
 The Settings tab is grouped into five sections; **Output** comes first and holds the destination and the filename scheme.
 
-On **Obsidian 1.13 and later** Obsidian renders the settings itself, which also makes every row findable through the settings search — the sections appear as plain headings there. On **older versions** the plugin draws the same sections as collapsible groups, with *Output* expanded and the rest remembering whether you left them open.
+Obsidian renders the settings itself, so every row is findable through the settings search; the sections appear as plain headings.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-output.png" alt="The Output section of the settings tab: output destination set to next to the note, and the filename scheme field showing the default {title}" width="600">
 
@@ -130,14 +130,14 @@ On iPhone and iPad (and as the fallback on desktop), Obsidian renders your note 
 
 Two consequences follow from this design, and both are deliberate:
 
-- **Anything Obsidian draws as a graphic rather than as text** (formulas) cannot be carried over as text. Paperize marks the spot instead of dropping it silently, and counts it in the notice you get after export. A formula appears as `[Formula: E = mc^2]` with its LaTeX source (cut after 120 characters), or as `[Formula]` when the source is not available. A Mermaid diagram appears as its source code, in a code block. A callout appears as plain text lines without its box (the box is drawn in the desktop style only).
+- **Anything Obsidian draws as a graphic rather than as text** (formulas) cannot be carried over as text. Paperize marks the spot instead of dropping it silently, and counts it in the notice you get after export. A formula appears as `[Formula: E = mc^2]` with its LaTeX source (cut after 120 characters), or as `[Formula]` when the source is not available. A Mermaid diagram appears as its source code, in a code block. A callout is drawn as a box with its title.
 - **Live views** such as Bases or Dataview blocks are not static Markdown; they render as interface chrome and cannot be reproduced meaningfully in a document.
 
 ### Standard Markdown scope & graceful degradation
 
-This section describes the plain style (iPhone, iPad, fallback). On desktop, Obsidian's own rendering is printed, so callouts and diagrams are drawn.
+This section describes the plain style (iPhone, iPad, fallback). On desktop, Obsidian's own rendering is printed, so diagrams and formulas are drawn.
 
-Paperize targets a deliberately bounded, well-tested scope of Markdown, listed under **Features** above. Anything Obsidian renders that falls outside that scope — callouts, math blocks, embeds, and other plugin- or Obsidian-specific widgets — is not silently dropped, and the export always completes. Callouts and similar elements show their text content as plain text in the PDF; a formula is marked with its LaTeX source, for example `[Formula: E = mc^2]`. After export, a notice reports how many elements were simplified this way, so you know when to double-check a note against the PDF.
+Paperize targets a deliberately bounded, well-tested scope of Markdown, listed under **Features** above. Anything Obsidian renders that falls outside that scope — math blocks, embeds, and other plugin- or Obsidian-specific widgets — is not silently dropped, and the export always completes. Such elements show their text content as plain text in the PDF (callouts are drawn as boxes); a formula is marked with its LaTeX source, for example `[Formula: E = mc^2]`. After export, a notice reports how many elements were simplified this way, so you know when to double-check a note against the PDF.
 
 ## Fonts & the Core-14 limitation
 
@@ -153,14 +153,14 @@ If you need embedded custom fonts or full Unicode coverage, Paperize is not the 
 
 ## Privacy & security
 
-Paperize runs entirely on your device: no network calls, no telemetry, no tracking. Images are decoded and re-encoded locally; nothing is fetched from the web. The PDF engine is a small, dependency-free module vendored into the plugin — see [`SECURITY.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.md) for the full statement, including how releases are built and attested (the shipped `main.js` is an esbuild bundle of `src/`, not a committed source file — the attestation covers the built artifact).
+Paperize runs on your device: no telemetry, no tracking. Images are decoded and re-encoded locally; the only network access is fetching `https` images that your note itself embeds. The PDF engine is a small, dependency-free module vendored into the plugin — see [`SECURITY.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.md) for the full statement, including how releases are built and attested (the shipped `main.js` is an esbuild bundle of `src/`, not a committed source file — the attestation covers the built artifact).
 
 ## Development
 
 ```bash
 npm run typecheck   # tsc --noEmit
 npm test            # vitest run --passWithNoTests
-npm run check:pure  # refuses 'obsidian' imports in src/core + src/vendor
+npm run check:pure  # refuses 'obsidian' imports in the pure vendored code
 npm run build       # typecheck + esbuild --production → main.js
 npm run gate        # typecheck + test + check:pure + build — run before every commit
 npm run deploy      # build + copy manifest.json main.js styles.css → $OBSIDIAN_PLUGIN_DIR
