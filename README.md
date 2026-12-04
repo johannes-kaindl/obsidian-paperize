@@ -65,6 +65,47 @@ The raw YAML frontmatter block is never printed; by default its fields appear as
 
 If the note **starts with its own heading**, that heading stays where it is and no separate title is printed above it — otherwise the same words would appear twice on page one. A note without a leading heading gets its filename as the printed title, as before.
 
+## Command line
+
+The plugin adds two commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.15.1 anyway). They run as `obsidian <command>`, work against the running desktop app and answer in English. Put `vault=<name>` **in front of** the command to pick a vault: in a vault that is not the default one, a plugin command without it answers `Error: Command … not found`. The exit code of the command line is 0 also when a call fails; an error is a line that starts with `Error:`, or with `format=json` an answer with `"ok":false`.
+
+| Command | Parameters | What it does |
+| --- | --- | --- |
+| `paperize:status` | `format=json` | Reads: the commands and the settings that decide what an export does |
+| `paperize:export` | exactly one of `path=`, `file=`; `overwrite` or `dry-run`; `profile=paper` or `profile=screen`; `format=json` | Writes one note as a PDF to the **Output destination** of the settings |
+
+`path=` is an exact path from the vault root, `file=` is resolved like a wikilink. `dry-run` writes nothing and names the file the real call would write:
+
+```text
+$ obsidian paperize:export path=shelf/Garden.md dry-run
+(dry run, nothing written) Would export shelf/Garden.md to shelf/Garden.pdf (replacing the file there).
+```
+
+**Every real run needs the switch `overwrite`**, also when no file is there yet: with the default filename scheme a second export replaces the PDF, and the command line cannot ask. Without the switch nothing is written, and the refusal carries the preview (answers shortened to the fields that carry the result):
+
+```text
+$ obsidian paperize:export path=shelf/Garden.md format=json
+{"ok":false,"error":{"code":"refused","message":"\"paperize:export\" runs only with the switch overwrite; it would do this: Would export shelf/Garden.md to shelf/Garden.pdf (no file is there yet).", …},"data":{"planned":{"effect":"created","paths":["shelf/Garden.pdf"]}, …}}
+
+$ obsidian paperize:export path=shelf/Garden.md overwrite format=json
+{"ok":true,"effect":"created","paths":["shelf/Garden.pdf"],"data":{"engine":"theme","profile":"paper","fell_back":false,"simplified":0, …}, …}
+```
+
+An export to the same place answers `"effect":"changed"`: the file was replaced. With the destination *share/open out of the vault* the export is refused, because it ends in a dialog of the system:
+
+```text
+$ obsidian paperize:export path=shelf/Garden.md overwrite format=json
+{"ok":false,"error":{"code":"refused","message":"the output destination is \"Share/open out of the vault\", which opens a dialog of the system","hint":"Change \"Output destination\" in the settings of the plugin to a place in the vault."}, …}
+```
+
+It is also refused for a note that is empty apart from its properties, and while another export is running.
+
+- **Besides the file in `paths`**, an export creates the folders that are missing on the way to its destination (custom folder, attachment folder). The app shows its usual notices; the PDF is **not** opened afterwards, whatever **Open the PDF after export (default app)** says.
+- **Attachment folder:** the dry run creates nothing, not even the folder. Where the path cannot be told without Obsidian creating it, the dry run is refused and says so.
+- **Desktop print path:** if it fails, the PDF is written in the plain style; the answer says so with `"fell_back":true`, and `profile=` then had no effect.
+- **Filename scheme:** with `{time}` the real run can name another file than the dry run did a minute earlier.
+- **Duration:** the answer comes when the file is written. In the test run (macOS, Obsidian 1.16.0, throwaway vault) most exports of a short note took about a second, a note with 40 sections and 8 diagrams about four, and one export with `profile=screen` about fifteen. The command line was measured to wait up to 300 seconds for an answer.
+
 ## Configuration
 
 The Settings tab is grouped into five sections; **Output** comes first and holds the destination and the filename scheme.

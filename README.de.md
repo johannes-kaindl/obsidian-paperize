@@ -62,6 +62,47 @@ Der rohe YAML-Frontmatter-Block wird nie gedruckt; standardmäßig erscheinen se
 
 Beginnt die Notiz mit einer **eigenen Überschrift**, bleibt diese stehen und darüber wird kein zusätzlicher Titel gedruckt — sonst stünde dasselbe zweimal auf Seite eins. Eine Notiz ohne führende Überschrift bekommt wie bisher ihren Dateinamen als gedruckten Titel.
 
+## Kommandozeile
+
+Das Plugin ergänzt zwei Befehle an Obsidians Kommandozeile (sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein; es gibt sie seit Obsidian 1.12.2, und dieses Plugin braucht ohnehin 1.15.1). Aufruf als `obsidian <befehl>`, gegen die laufende Desktop-App, die Antworten sind englisch. `vault=<name>` steht **vor** dem Befehl und wählt den Vault: In einem Vault, der nicht der Standard-Vault ist, antwortet ein Plugin-Befehl ohne diese Angabe `Error: Command … not found`. Der Exit-Code der Kommandozeile ist auch bei Fehlern 0; ein Fehler ist eine Zeile, die mit `Error:` beginnt, oder mit `format=json` eine Antwort mit `"ok":false`.
+
+| Befehl | Parameter | Wirkung |
+| --- | --- | --- |
+| `paperize:status` | `format=json` | Liest: die Befehle und die Einstellungen, die einen Export bestimmen |
+| `paperize:export` | genau eines von `path=`, `file=`; `overwrite` oder `dry-run`; `profile=paper` oder `profile=screen`; `format=json` | Schreibt eine Notiz als PDF an das **Ausgabeziel** der Einstellungen |
+
+`path=` ist ein genauer Pfad ab der Vault-Wurzel, `file=` wird wie ein Wikilink aufgelöst. `dry-run` schreibt nichts und nennt die Datei, die der echte Aufruf schriebe:
+
+```text
+$ obsidian paperize:export path=shelf/Garden.md dry-run
+(dry run, nothing written) Would export shelf/Garden.md to shelf/Garden.pdf (replacing the file there).
+```
+
+**Jeder echte Lauf braucht den Schalter `overwrite`**, auch wenn dort noch keine Datei liegt: Mit dem Standard-Dateinamenschema ersetzt ein zweiter Export das PDF, und die Kommandozeile kann nicht fragen. Ohne den Schalter wird nichts geschrieben, und die Ablehnung trägt die Vorschau (Antworten auf die tragenden Felder gekürzt):
+
+```text
+$ obsidian paperize:export path=shelf/Garden.md format=json
+{"ok":false,"error":{"code":"refused","message":"\"paperize:export\" runs only with the switch overwrite; it would do this: Would export shelf/Garden.md to shelf/Garden.pdf (no file is there yet).", …},"data":{"planned":{"effect":"created","paths":["shelf/Garden.pdf"]}, …}}
+
+$ obsidian paperize:export path=shelf/Garden.md overwrite format=json
+{"ok":true,"effect":"created","paths":["shelf/Garden.pdf"],"data":{"engine":"theme","profile":"paper","fell_back":false,"simplified":0, …}, …}
+```
+
+Ein Export an dieselbe Stelle antwortet `"effect":"changed"`: Die Datei wurde ersetzt. Beim Ziel *Aus Vault teilen/öffnen* wird der Export abgelehnt, weil er in einem Dialog des Systems endet:
+
+```text
+$ obsidian paperize:export path=shelf/Garden.md overwrite format=json
+{"ok":false,"error":{"code":"refused","message":"the output destination is \"Share/open out of the vault\", which opens a dialog of the system","hint":"Change \"Output destination\" in the settings of the plugin to a place in the vault."}, …}
+```
+
+Abgelehnt wird außerdem eine Notiz, die außer ihren Eigenschaften leer ist, und ein Aufruf, während ein anderer Export läuft.
+
+- **Neben der Datei in `paths`** legt ein Export die Ordner an, die auf dem Weg zum Ziel fehlen (eigener Ordner, Anhangordner). Die App zeigt ihre gewohnten Hinweise; geöffnet wird das PDF danach **nicht**, gleich was **PDF nach dem Export öffnen (Standard-App)** sagt.
+- **Anhangordner:** Der Probelauf legt nichts an, auch den Ordner nicht. Lässt sich der Pfad nicht nennen, ohne dass Obsidian den Ordner anlegt, wird der Probelauf abgelehnt und sagt das.
+- **Desktop-Druckweg:** Scheitert er, entsteht das PDF im schlichten Stil; die Antwort sagt das mit `"fell_back":true`, `profile=` wirkte dann nicht.
+- **Dateiname-Schema:** Mit `{time}` kann der echte Lauf eine andere Datei benennen als der Probelauf eine Minute davor.
+- **Dauer:** Die Antwort kommt, wenn die Datei geschrieben ist. Im Testlauf (macOS, Obsidian 1.16.0, Wegwerf-Vault) dauerten die meisten Exporte einer kurzen Notiz etwa eine Sekunde, eine Notiz mit 40 Abschnitten und 8 Diagrammen etwa vier und ein Export mit `profile=screen` etwa fünfzehn. Gemessen ist, dass die Kommandozeile bis zu 300 Sekunden auf eine Antwort wartet.
+
 ## Konfiguration
 
 Der Einstellungen-Tab ist in fünf Sektionen gegliedert; **Ausgabe** steht vorn und enthält Ausgabeziel und Dateiname-Schema.
