@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.121.0, src/apps/paperize/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.123.0, src/apps/paperize/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — das CSS des Plugins, zusammengesetzt aus den Kit-Konstanten (Welle 40, Umzugs-Pilot). Das Kit injiziert kein CSS: das Plugin kopiert diese Konstante in seine `styles.css` mit Kopf; der Verdrahtungstest des Plugins
 // vergleicht `styles.css` gegen diese Konstante, so driftet die Kopie nicht still). Nur Theme-Variablen (UI-STANDARD §3).
 import { COLLAPSIBLE_CSS } from "../../kit-obsidian/collapsible";

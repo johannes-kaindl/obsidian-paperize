@@ -1,7 +1,7 @@
 {
   "source": "obsidian-kit",
-  "version": "0.121.0",
-  "sha": "9364307",
+  "version": "0.123.0",
+  "sha": "3bdc7ae",
   "vendored": "pdf/*.ts, vault-path.ts, mermaid-wait.ts, frontmatter.ts, output-target.ts, link-target.ts, print-css.ts, image-source.ts",
   "code_kit_version": "0.103.0",
   "code_kit_vendored": "i18n.ts, settings.ts, filename-template.ts, data-url.ts, local-stamp.ts, html-escape.ts, bytes-equal.ts, cooperative-yield.ts, ensure-dir.ts, filename-policy.ts, fold-case.ts, run-state.ts, collect-css.ts, macrotask-pause.ts, print-document.ts, timeout.ts, fences.ts, rel-path.ts, run-exclusive.ts, error-message.ts, cli-contract.ts, is-record.ts",
