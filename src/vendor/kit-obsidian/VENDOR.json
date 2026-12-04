@@ -1,8 +1,8 @@
 {
   "source": "obsidian-kit",
-  "version": "0.116.0",
-  "sha": "bca2434",
-  "vendored": "collapsible.ts, folder-suggest.ts, settings_walker.ts, help-setting.ts, confirm.ts, share-export.ts, setting-body-host.ts, path-reservation.ts, resolve-link.ts, clock.ts, print-to-pdf.ts, inline-images.ts, external-link-icon.ts, export-output.ts, export-progress.ts, render-note.ts, replace-file-safely.ts, plugin-language.ts, note-pdf-export.ts",
+  "version": "0.121.0",
+  "sha": "9364307",
+  "vendored": "collapsible.ts, folder-suggest.ts, settings_walker.ts, help-setting.ts, confirm.ts, share-export.ts, setting-body-host.ts, path-reservation.ts, resolve-link.ts, clock.ts, print-to-pdf.ts, inline-images.ts, external-link-icon.ts, export-output.ts, export-progress.ts, render-note.ts, replace-file-safely.ts, plugin-language.ts, note-pdf-export.ts, attachment-path.ts, cli-actions.ts",
   "note": "Verbatim snapshot der obsidian-GEKOPPELTEN Kit-Schicht. Never hand-edit. Pins in tools/kit-sync.json, re-vendor via tools/sync-kit.sh (zentrales kit-sync im Dach). Von check:pure ausgenommen (benannte EXCLUDED-Konstante in scripts/check-pure.mjs). settings_walker.ts importiert folder-suggest.ts — beide muessen zusammen mitlaufen. help-setting.ts hat einen eigenen Pin; version/sha oben gelten fuer die uebrigen Dateien.",
   "license": "AGPL-3.0-or-later"
 }

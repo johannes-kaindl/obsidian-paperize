@@ -1,0 +1,148 @@
+// vendored from obsidian-kit@0.121.0, src/apps/paperize/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+/** Die Befehle von Paperize am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`): `paperize:status` und `paperize:export`. Der Handler übersetzt nur: Probelauf und Export sind
+ *  dieselben wie bei Befehl und Ribbon (`PaperizeApp.planExport`, `exportNote`). Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins.
+ *
+ *  Zwei Dinge macht das CLI anders als die Oberfläche, beide in der Beschreibung genannt: Die Rückfrage „Vorhandene PDF ersetzen?“ ist der Schalter `overwrite` (Schutzform `confirm`; er gilt je Aktion, also auch,
+ *  wenn am Ziel noch nichts liegt), und die Einstellung „nach dem Speichern öffnen“ wirkt nicht. Das Ziel „Teilen/öffnen“ ist `refused`: Das Teilen-Blatt braucht eine Hand. */
+import type { Plugin, TFile } from "obsidian";
+import { registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
+import { CliActionError, cliStateText, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
+import { errorMessage } from "../../../kit/error-message";
+import type { DesktopProfile } from "../../../kit/pdf/note-export-core";
+import type { OutputMode, PaperizeSettings } from "../core/settings";
+import type { ExportEngine, PaperizeApp } from "./app";
+
+const OUTPUT_NAMES: Record<OutputMode, string> = { nextToNote: "beside-note", attachmentFolder: "attachment-folder", customFolder: "custom-folder", share: "share" };
+
+const PROFILE: CliParamSpec = { name: "profile", value: "<paper|screen>", description: "Look of the PDF on the desktop print path: paper, or screen (as in Obsidian). Without it the setting counts." };
+
+const outputName = (s: PaperizeSettings): string => OUTPUT_NAMES[s.outputMode] ?? cliStateText(String(s.outputMode));
+
+/** Was `paperize:status` zeigt: Einstellungen und zwei Schalter des Laufs, nichts aus Notizen. */
+export function paperizeCliState(app: PaperizeApp): Record<string, unknown> {
+  const s = app.settings;
+  return {
+    output_destination: outputName(s),
+    output_folder: cliStateText(String(s.customFolder)),
+    filename_template: cliStateText(String(s.filenameTemplate)),
+    desktop_profile: cliStateText(String(s.desktopProfile)),
+    page_size: cliStateText(String(s.pageSize)),
+    margin_mm: s.marginMm,
+    page_numbers: s.pageNumbers,
+    open_after_saving: s.openAfter,
+    desktop_print: app.desktopPrintReady,
+    export_running: app.exportRunning,
+  };
+}
+
+const shareRefusal = (): CliActionError => new CliActionError(
+  "refused",
+  'the output destination is "Share/open out of the vault", which opens a dialog of the system',
+  'Change "Output destination" in the settings of the plugin to a place in the vault.',
+);
+
+const emptyRefusal = (note: string): CliActionError => new CliActionError("refused", `${note} has nothing to export: it is empty apart from its properties`);
+
+interface Asked {
+  file: TFile;
+  profile: DesktopProfile;
+  /** Eine Lesung je Aufruf: Eine während des Renderns geänderte Einstellung lenkt den Lauf nicht um. */
+  settings: PaperizeSettings;
+}
+
+function profileOf(app: PaperizeApp, settings: PaperizeSettings, given: string | undefined): DesktopProfile {
+  if (given === undefined) return settings.desktopProfile;
+  if (given !== "paper" && given !== "screen") throw new CliActionError("usage", `profile "${given}" is not paper or screen`);
+  if (!app.desktopPrintReady) throw new CliActionError("refused", "the desktop print path is not available, so profile= would have no effect", "Leave profile= out.");
+  return given;
+}
+
+/** Was Probelauf und Lauf vorab prüfen: die Notiz, das Profil und ob das Ziel ein Ort im Vault ist. */
+function asked(app: PaperizeApp, call: CliCall): Asked {
+  if (call.target?.kind !== "file") throw new CliActionError("usage", "export needs one note", "Give path= or file=.");
+  const file = call.target.file;
+  if (file.extension !== "md") throw new CliActionError("usage", `${file.path} is not a Markdown note`, "Give a note (.md).");
+  const settings = { ...app.settings };
+  const profile = profileOf(app, settings, call.values.profile);
+  if (settings.outputMode === "share") throw shareRefusal();
+  return { file, profile, settings };
+}
+
+const lookData = (engine: ExportEngine, profile: DesktopProfile): { engine: ExportEngine; profile: DesktopProfile | null } => ({ engine, profile: engine === "theme" ? profile : null });
+
+async function previewExport(app: PaperizeApp, call: CliCall): Promise<CliOutcome> {
+  const { file, profile, settings } = asked(app, call);
+  const plan = await app.planExport(file, settings);
+  if (plan.status === "empty") throw emptyRefusal(file.path);
+  if (plan.status === "shared") throw shareRefusal();
+  if (plan.status === "unknown-path") {
+    throw new CliActionError(
+      "refused",
+      "the path in the attachment folder cannot be told without Obsidian creating it: the attachment setting cannot be read, or the folder is missing and Obsidian would rewrite the file name",
+      "Run it with overwrite and without dry-run, create the attachment folder first, or choose another output destination.",
+    );
+  }
+  return {
+    summary: `Would export ${file.path} to ${plan.path} (${plan.replaces ? "replacing the file there" : "no file is there yet"}).`,
+    effect: plan.replaces ? "changed" : "created",
+    paths: [plan.path],
+    data: { note: file.path, output_destination: outputName(settings), replaces: plan.replaces, ...lookData(app.desktopPrintReady ? "theme" : "plain", profile) },
+  };
+}
+
+async function runExport(app: PaperizeApp, call: CliCall): Promise<CliOutcome> {
+  const { file, profile, settings } = asked(app, call);
+  const result = await app.exportNote(file, { profile, settings, mayOpen: false });
+  switch (result.status) {
+    case "busy":
+      throw new CliActionError("refused", "an export is already running", "Ask the status command until export_running is false.");
+    case "empty":
+      throw emptyRefusal(file.path);
+    case "cancelled":
+      throw new CliActionError("refused", "the export was cancelled in the app; nothing was written");
+    case "shared":
+      throw new CliActionError("failed", "the export went to the share dialog of the system instead of the vault", undefined, { effect: "unknown" });
+    case "failed":
+      console.error("Paperize: export failed", result.error);
+      throw new CliActionError(
+        "failed",
+        `the export of ${file.path} failed${result.writing ? " while writing the file" : ""}: ${errorMessage(result.error)}`,
+        "The developer console of Obsidian has the details.",
+        { effect: result.writing ? "unknown" : "unchanged" },
+      );
+    case "saved":
+      return {
+        summary: `Exported ${file.path} to ${result.path}${result.replaced ? " (replacing the file there)" : ""}.`,
+        details: [
+          ...(result.fellBack ? ["The desktop print path failed: written in the plain style, the profile had no effect."] : []),
+          ...(result.simplified > 0 ? [`Simplified in the plain style: ${result.simplified} element(s).`] : []),
+        ],
+        effect: result.replaced ? "changed" : "created",
+        paths: [result.path],
+        data: { note: file.path, output_destination: outputName(settings), replaced: result.replaced, ...lookData(result.engine, profile), fell_back: result.fellBack, simplified: result.simplified },
+      };
+  }
+}
+
+export function paperizeCliActions(app: PaperizeApp): CliAction[] {
+  return [
+    {
+      name: "export",
+      description: "Export one Markdown note as a PDF to the output destination of the settings (beside the note, the attachment folder or the custom folder). "
+        + "Every real run needs overwrite: with the default file name scheme a second export replaces the file, and the app asks before it does; the dry run says whether a file is there. "
+        + "The file is not opened afterwards. The destination \"Share/open out of the vault\" is refused. The answer comes when the file is written.",
+      writes: true,
+      dryRun: true,
+      confirm: "overwrite",
+      scope: ["path", "file"],
+      params: [PROFILE],
+      writesTo: { description: "The output destination of the settings (beside the note, the attachment folder, or the custom folder).", state: "output_destination" },
+      preview: (call) => previewExport(app, call),
+      run: (call) => runExport(app, call),
+    },
+  ];
+}
+
+export function registerPaperizeCli(plugin: Plugin, app: PaperizeApp): CliRegistration {
+  return registerCliActions(plugin, paperizeCliActions(app), { state: () => paperizeCliState(app) });
+}

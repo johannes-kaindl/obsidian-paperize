@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Commands at the Obsidian CLI** (Obsidian 1.12.2 or newer): `paperize:status` shows the settings an export uses, and `paperize:export` writes one note as a PDF to the output destination of the settings. `dry-run` names the target and whether a file is there, without writing or creating a folder; every real run needs the switch `overwrite`; `profile=paper|screen` picks the look on desktop. The destination “Share/open out of the vault” is not offered at the CLI, and the CLI never opens the PDF afterwards.
+
+### Changed
+
+- Internal: the shared library moved to a newer state (obsidian-kit 0.121.0 plus the CLI binding, code-kit 0.103.0).
+
 ## [0.7.0] — 2026-12-02
 
 ### Changed

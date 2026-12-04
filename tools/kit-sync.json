@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.116.0"
+      "ref": "9364307400d095613c40dc5145548ef361fac2c4"
     },
     "code-kit": {
-      "ref": "0.97.0"
+      "ref": "0.103.0"
     }
   },
   "targets": [
@@ -18,8 +18,7 @@
           "../../vendor/code-kit/pure/",
           "../"
         ]
-      ],
-      "ref": "0.116.0"
+      ]
     },
     {
       "dir": "src/vendor/kit",
@@ -56,8 +55,7 @@
         "filename-policy",
         "fold-case",
         "run-state"
-      ],
-      "ref": "0.97.0"
+      ]
     },
     {
       "dir": "src/vendor/kit-obsidian",
@@ -92,8 +90,7 @@
       "modules": [
         "collect-css",
         "macrotask-pause"
-      ],
-      "ref": "0.97.0"
+      ]
     },
     {
       "dir": "src/vendor/kit",
@@ -102,8 +99,7 @@
       "modules": [
         "print-document",
         "timeout"
-      ],
-      "ref": "0.97.0"
+      ]
     },
     {
       "dir": "src/vendor/kit",
@@ -154,7 +150,9 @@
         "render-note",
         "replace-file-safely",
         "plugin-language",
-        "note-pdf-export"
+        "note-pdf-export",
+        "attachment-path",
+        "cli-actions"
       ],
       "rewrite": [
         [
@@ -177,8 +175,7 @@
       "from": "src/ts/pure",
       "modules": [
         "fences"
-      ],
-      "ref": "0.97.0"
+      ]
     },
     {
       "dir": "src/vendor/kit",
@@ -187,9 +184,10 @@
       "modules": [
         "rel-path",
         "run-exclusive",
-        "error-message"
-      ],
-      "ref": "0.97.0"
+        "error-message",
+        "cli-contract",
+        "is-record"
+      ]
     },
     {
       "dir": "src/vendor/kit-app/paperize",
@@ -267,6 +265,14 @@
         ]
       ],
       "vendorJson": false
+    },
+    {
+      "dir": "tests/vendor/kit",
+      "source": "obsidian-kit",
+      "from": "src/testing",
+      "modules": [
+        "obsidian-mock"
+      ]
     }
   ]
 }

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/paperize/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/paperize/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — Einstellungen, reiner Teil (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/settings.ts`: Typ, Vorgaben, Sektionen).
 // Die Einstellungen, die der Export liest, trägt `NotePdfSettings` (Kit-Modul `note-export-core`); hier kommen das Ausgabeziel, das Dateischema und der Auf-/Zu-Zustand der Sektionen dazu.
 import { DEFAULT_FILENAME_TEMPLATE, type NotePdfSettings } from "../../../kit/pdf/note-export-core";

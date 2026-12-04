@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.116.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.121.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — der Ablauf (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/main.ts` und `output.ts`): aktive Notiz lesen, Ziel auflösen, bei Bedarf fragen, Fortschritt zeigen, rendern (Desktop-Druck oder Vektor),
 // schreiben. Die Wege selbst sind das Kit-Modul `note-pdf-export`; hier steht, was Paperize darüber legt.
 //
@@ -8,6 +8,9 @@
 //  2. **Fortschritt, Zielwahl, `{version}`-Zählung, Schreiben und Teilen sind die Kit-Bausteine** (`startExportProgress`, `resolveExportPath`, `writeExportOutput`, `shareExport`) statt der Eigenbauten `export-progress.ts` und `writePdf`; der Haltepunkt ist async (Atempause für die Oberfläche).
 //     Der Text des Hinweises ist der des Kits („Exportiere…“), nicht mehr „PDF wird erzeugt…“. Das Schreiben ersetzt eine vorhandene Datei abbruchsicher (`.tmp`, Zurücklesen, `rename`), der Träger kürzte sie zuerst auf null Bytes.
 //  3. **Notizen und Ordner:** das Anlegen des Ordners macht `writeExportOutput` (mehrstufig, `ensureDir`).
+//
+// Befehl, Ribbon und CLI (`cli.ts`) rufen denselben Export, `exportNote`: er nimmt die Notiz und gibt das Ergebnis zurück, `exportActive` übersetzt es in die Hinweise der Oberfläche. `planExport` ist sein Probelauf
+// (Ziel und „ersetzt?“), ohne zu rendern, zu schreiben oder den Anhangordner anzulegen (`peekAttachmentPath`).
 import { Notice, normalizePath, type Plugin, type TFile } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
 import { mergeSettings } from "../../../kit/settings";
@@ -18,9 +21,11 @@ import type { PdfPlaceholders } from "../../../kit/pdf/dom-to-ir";
 import { confirmAction } from "../../../kit-obsidian/confirm";
 import { EXPORT_PROGRESS_STRINGS_DE, EXPORT_PROGRESS_STRINGS_EN, isExportCancelled, startExportProgress, type ExportProgress } from "../../../kit-obsidian/export-progress";
 import { resolveExportPath, writeExportOutput } from "../../../kit-obsidian/export-output";
+import { peekAttachmentPath } from "../../../kit-obsidian/attachment-path";
 import { SHARE_EXPORT_STRINGS_DE, SHARE_EXPORT_STRINGS_EN } from "../../../kit-obsidian/share-export";
 import { PrintToPdfError, isDesktopPrintAvailable, printHtmlToPdf } from "../../../kit-obsidian/print-to-pdf";
 import { renderDesktopNotePdf, renderVectorNotePdf } from "../../../kit-obsidian/note-pdf-export";
+import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { DEFAULT_SETTINGS, type PaperizeSettings } from "../core/settings";
 import { PDF_EXTENSION, asksBeforeReplace, outputRequest } from "../core/output";
 import type { PaperizeSettingsHost } from "./settings-tab";
@@ -50,6 +55,44 @@ export function buildPdfPlaceholders(): PdfPlaceholders {
   };
 }
 
+/** Welcher Weg das PDF erzeugt hat: der Desktop-Druck im Stil des Themes oder die schlichte Vektor-Engine. */
+export type ExportEngine = "theme" | "plain";
+
+export interface ExportOptions {
+  profile: DesktopProfile;
+  /** Die Einstellungen dieses Laufs. Ohne Angabe die lebenden; das CLI reicht die Lesung durch, die es geprüft hat. */
+  settings?: PaperizeSettings;
+  /** Die Rückfrage vor dem Ersetzen (Oberfläche). Fehlt sie, hat der Aufrufer die Zustimmung schon (das CLI: der Schalter `overwrite`). */
+  confirmReplace?: (path: string) => Promise<boolean>;
+  /** Folgt der Einstellung „nach dem Speichern öffnen“; `false` öffnet nie (CLI). */
+  mayOpen: boolean;
+}
+
+export interface SavedPdf {
+  path: string;
+  replaced: boolean;
+  engine: ExportEngine;
+  /** Der Desktop-Druck war vorgesehen und ist gescheitert; das PDF kommt aus der Vektor-Engine, das Profil wirkte nicht. */
+  fellBack: boolean;
+  /** Elemente, die die Vektor-Engine nur vereinfacht darstellt. */
+  simplified: number;
+}
+
+export type ExportOutcome =
+  | ({ status: "saved" } & SavedPdf)
+  /** Der Teilen-Modus: nichts im Vault, das Teilen-Blatt hat das Ergebnis (auch seinen Fehler) selbst gemeldet. */
+  | { status: "shared" }
+  | { status: "busy" | "empty" | "cancelled" }
+  /** `writing`: der Fehler kam beim Schreiben, vorher ist am Ziel nichts geschehen. */
+  | { status: "failed"; error: unknown; writing: boolean };
+
+export type ExportPreview =
+  | { status: "planned"; path: string; replaces: boolean }
+  /** `unknown-path`: der Pfad im Anhangordner lässt sich nicht sagen, ohne dass Obsidian den Ordner anlegt. */
+  | { status: "empty" }
+  | { status: "shared" }
+  | { status: "unknown-path" };
+
 export class PaperizeApp implements PaperizeSettingsHost {
   // `mergeSettings` statt Spread: `{ ...DEFAULT_SETTINGS }` teilt die `uiCollapsed`-Referenz mit den Vorgaben, ein Zuklappen würde sie mutieren.
   settings: PaperizeSettings = mergeSettings(DEFAULT_SETTINGS, null);
@@ -59,10 +102,17 @@ export class PaperizeApp implements PaperizeSettingsHost {
   private exporting = false;
   // Die Notice zur älteren Shell kommt einmal je Sitzung, nicht bei jedem Export.
   private oldShellNoticed = false;
+  /** Die Anmeldung am Obsidian-CLI, wie `mountPaperize` sie vorgenommen hat. */
+  cli: CliRegistration | null = null;
 
   constructor(private readonly plugin: Plugin) {}
 
   get app() { return this.plugin.app; }
+
+  get exportRunning(): boolean { return this.exporting; }
+
+  /** Gibt es den Desktop-Druckweg? Nein: das PDF kommt aus der Vektor-Engine, die Profile wirken nicht. */
+  get desktopPrintReady(): boolean { return this.desktopPrint !== null && isDesktopPrintAvailable(); }
 
   async loadSettings(): Promise<void> {
     this.settings = mergeSettings(DEFAULT_SETTINGS, await this.plugin.loadData());
@@ -76,71 +126,106 @@ export class PaperizeApp implements PaperizeSettingsHost {
   async exportActive(profile: DesktopProfile = this.settings.desktopProfile): Promise<void> {
     const file = this.app.workspace.getActiveFile();
     if (!file || file.extension !== "md") { new Notice(t("notice.noActiveNote")); return; }
-    if (this.exporting) { new Notice(t("notice.exportBusy")); return; }
+    const outcome = await this.exportNote(file, { profile, confirmReplace: (path) => this.confirmReplace(path), mayOpen: true });
+    if (outcome.status === "busy") new Notice(t("notice.exportBusy"));
+    else if (outcome.status === "empty") new Notice(t("notice.nothingToExport"));
+    else if (outcome.status === "cancelled") new Notice(t("notice.exportCancelled"));
+    else if (outcome.status === "failed") {
+      console.error("Paperize: export failed", outcome.error);
+      new Notice(t("notice.exportFailed"));
+    }
+  }
+
+  /** Der Export einer Notiz. Wirft nicht; Fortschritt, „gespeichert“ und „vereinfacht“ zeigt er selbst, alles andere sagt das Ergebnis. */
+  async exportNote(file: TFile, options: ExportOptions): Promise<ExportOutcome> {
+    if (this.exporting) return { status: "busy" };
     this.exporting = true;
+    const s = options.settings ?? this.settings;
     let progress: ExportProgress | null = null;
+    let writing = false;
     try {
-      const raw = await this.app.vault.read(file);
-      // Den rohen YAML-Block immer abtrennen (er würde als hässlicher Codeblock gerendert); das Frontmatter kommt bei Bedarf als sauberer Metadaten-Block zurück.
-      const body = stripFrontmatter(raw);
-      if (!body.trim()) { new Notice(t("notice.nothingToExport")); return; }
-      const title = deriveTitle(body, file.basename);
+      const note = await this.readNote(file);
+      if (note === null) return { status: "empty" };
+      const { body, title } = note;
       const { date: dateStr, time: timeStr } = nowParts();
 
-      const target = await this.resolveTarget(file, dateStr, timeStr);
+      const target = await this.resolveTarget(file, s, dateStr, timeStr, await this.attachmentPathFor(file, s, dateStr, timeStr));
       // Standard-Schema {title}: der Name ändert sich nie, ein zweiter Export ersetzt die Datei — erst fragen, bevor irgendetwas gerendert wird.
-      if (target.exists && target.path !== null && asksBeforeReplace(this.settings.outputMode, this.settings.filenameTemplate) && !(await this.confirmReplace(target.path))) {
-        new Notice(t("notice.exportCancelled"));
-        return;
+      if (options.confirmReplace && target.exists && target.path !== null && asksBeforeReplace(s.outputMode, s.filenameTemplate) && !(await options.confirmReplace(target.path))) {
+        return { status: "cancelled" };
       }
 
       progress = startExportProgress({ strings: getLang() === "de" ? EXPORT_PROGRESS_STRINGS_DE : EXPORT_PROGRESS_STRINGS_EN });
       const checkpoint = (): Promise<void> => progress!.checkpoint();
       let bytes: Uint8Array | null = null;
       let totalUnsupported = 0;
+      let fellBack = false;
       if (this.desktopPrint && isDesktopPrintAvailable()) {
-        this.noticeOldShell();
+        this.noticeOldShell(s);
         try {
-          bytes = await renderDesktopNotePdf({ app: this.app, file, body, title, profile, settings: this.settings, dateStr, checkpoint, print: this.desktopPrint });
+          bytes = await renderDesktopNotePdf({ app: this.app, file, body, title, profile: options.profile, settings: s, dateStr, checkpoint, print: this.desktopPrint });
         } catch (e) {
           if (isExportCancelled(e) || (e instanceof PrintToPdfError && e.kind === "aborted")) throw e;
           console.warn("Paperize: desktop print path failed, using the plain style", e);
           new Notice(t("notice.desktopFallback"));
+          fellBack = true;
         }
       }
+      const engine: ExportEngine = bytes ? "theme" : "plain";
       if (!bytes) {
-        const vector = await renderVectorNotePdf({ app: this.app, file, body, title, settings: this.settings, dateStr, checkpoint, placeholders: buildPdfPlaceholders() });
+        const vector = await renderVectorNotePdf({ app: this.app, file, body, title, settings: s, dateStr, checkpoint, placeholders: buildPdfPlaceholders() });
         bytes = vector.bytes;
         totalUnsupported = vector.unsupported;
       }
 
       progress.setPhase("writing");
-      await this.write(bytes, target.request);
+      writing = true;
+      const written = await this.write(bytes, s, target.request, options.mayOpen);
       progress.finish();
       if (totalUnsupported > 0) new Notice(t("notice.simplified", totalUnsupported));
+      return written === null ? { status: "shared" } : { status: "saved", ...written, engine, fellBack, simplified: totalUnsupported };
     } catch (e) {
-      if (isExportCancelled(e)) { new Notice(t("notice.exportCancelled")); return; }
-      console.error("Paperize: export failed", e);
-      new Notice(t("notice.exportFailed"));
+      if (isExportCancelled(e)) return { status: "cancelled" };
+      return { status: "failed", error: e, writing };
     } finally {
       progress?.close();
       this.exporting = false;
     }
   }
 
-  /** Die Optionen für das Kit und, ohne etwas zu schreiben, der Pfad, den es wählen wird (`null` im Modus `share`). */
-  private async resolveTarget(file: TFile, dateStr: string, timeStr: string): Promise<{ request: ReturnType<typeof outputRequest>; path: string | null; exists: boolean }> {
-    const s = this.settings;
+  /** Der Probelauf von `exportNote`: wohin er schriebe und ob dort schon eine Datei liegt. Rendert nicht, schreibt nicht, legt keinen Ordner an. Wirft, wenn die Notiz nicht lesbar ist. */
+  async planExport(file: TFile, s: PaperizeSettings = this.settings): Promise<ExportPreview> {
+    if (await this.readNote(file) === null) return { status: "empty" };
+    if (s.outputMode === "share") return { status: "shared" };
+    const { date: dateStr, time: timeStr } = nowParts();
+    const attachmentPath = await this.attachmentPathPeek(file, s, dateStr, timeStr);
+    if (attachmentPath === null) return { status: "unknown-path" };
+    const { path, exists } = await this.resolveTarget(file, s, dateStr, timeStr, attachmentPath);
+    return path === null ? { status: "shared" } : { status: "planned", path, replaces: exists };
+  }
+
+  /** Text und Titel, wie der Export sie nimmt; `null`, wenn außer den Eigenschaften nichts da ist. */
+  private async readNote(file: TFile): Promise<{ body: string; title: string } | null> {
+    // Den rohen YAML-Block immer abtrennen (er würde als hässlicher Codeblock gerendert); das Frontmatter kommt bei Bedarf als sauberer Metadaten-Block zurück.
+    const body = stripFrontmatter(await this.app.vault.read(file));
+    return body.trim() ? { body, title: deriveTitle(body, file.basename) } : null;
+  }
+
+  /** Die Optionen für das Kit und, ohne etwas zu schreiben, der Pfad, den es wählen wird (`null` im Modus `share`). `attachmentPath` zählt nur im Modus Anhangordner. */
+  private async resolveTarget(file: TFile, s: PaperizeSettings, dateStr: string, timeStr: string, attachmentPath: string): Promise<{ request: ReturnType<typeof outputRequest>; path: string | null; exists: boolean }> {
     const noteDir = file.parent ? file.parent.path : "";
-    const vars = { title: file.basename, date: dateStr, time: timeStr, folder: file.parent ? file.parent.name : "" };
-    const fallbackName = t("file.fallbackName");
-    // Der Anhang-Pfad braucht den fertigen Dateinamen. {version} ist in diesem Modus wirkungslos (Obsidian löst Kollisionen selbst auf) — daher version: 1, kein Zirkel.
-    const attachmentPath = s.outputMode === "attachmentFolder"
-      ? await this.attachmentPathFor(file, buildFilename(s.filenameTemplate, { ...vars, version: 1 }, fallbackName))
-      : "";
-    const request = outputRequest(s.outputMode, s.filenameTemplate, vars, { noteDir: noteDir === "/" ? "" : noteDir, customFolder: s.customFolder, attachmentPath }, fallbackName);
+    const request = outputRequest(s.outputMode, s.filenameTemplate, this.nameValues(file, dateStr, timeStr), { noteDir: noteDir === "/" ? "" : noteDir, customFolder: s.customFolder, attachmentPath }, t("file.fallbackName"));
     const { path, exists } = await resolveExportPath(this.app, request);
     return { request, path, exists };
+  }
+
+  private nameValues(file: TFile, dateStr: string, timeStr: string): { title: string; date: string; time: string; folder: string } {
+    return { title: file.basename, date: dateStr, time: timeStr, folder: file.parent ? file.parent.name : "" };
+  }
+
+  /** Der Dateiname eines Anhangs. {version} ist in diesem Modus wirkungslos (Obsidian löst Kollisionen selbst auf) — daher version: 1, kein Zirkel. */
+  private attachmentName(file: TFile, s: PaperizeSettings, dateStr: string, timeStr: string): string {
+    return `${buildFilename(s.filenameTemplate, { ...this.nameValues(file, dateStr, timeStr), version: 1 }, t("file.fallbackName"))}${PDF_EXTENSION}`;
   }
 
   /** Fragt vor dem Ersetzen einer vorhandenen PDF. `true` = ersetzen. */
@@ -153,8 +238,8 @@ export class PaperizeApp implements PaperizeSettingsHost {
     });
   }
 
-  private async write(bytes: Uint8Array, request: ReturnType<typeof outputRequest>): Promise<void> {
-    const s = this.settings;
+  /** Schreibt und meldet; `null` im Modus Teilen (nichts im Vault). Wirft, wenn der Vault-Weg scheitert. */
+  private async write(bytes: Uint8Array, s: PaperizeSettings, request: ReturnType<typeof outputRequest>, mayOpen: boolean): Promise<{ path: string; replaced: boolean } | null> {
     // Mit `{version}` zählt das Kit beim Schreiben noch einmal und reserviert den Namen: zwei gleichzeitige Exporte überschreiben sich nicht.
     const result = await writeExportOutput(this.app, bytes, {
       ...request,
@@ -163,31 +248,45 @@ export class PaperizeApp implements PaperizeSettingsHost {
     });
     if (!result.ok) {
       // `shareExport` hat seine Fehlermeldung schon gezeigt; für den Vault-Weg meldet der Aufrufer.
-      if (s.outputMode === "share") return;
+      if (s.outputMode === "share") return null;
       throw new Error(result.message);
     }
-    if (result.destination === "share") return;
+    if (result.destination === "share") return null;
     const openWith = (this.app as unknown as AppWithDefaultApp).openWithDefaultApp;
-    if (s.openAfter && typeof openWith === "function") { try { await openWith.call(this.app, result.path); } catch { /* ignore */ } }
+    if (mayOpen && s.openAfter && typeof openWith === "function") { try { await openWith.call(this.app, result.path); } catch { /* ignore */ } }
     new Notice(t("notice.saved", result.path));
+    return { path: result.path, replaced: result.replaced };
   }
 
   // Chromium unter 131 kennt keine Seitenrand-Boxen: Seitenzahlen und Fußzeile fehlen dann (Spec § 5).
-  private noticeOldShell(): void {
+  private noticeOldShell(s: PaperizeSettings): void {
     if (this.oldShellNoticed) return;
     if (supportsPageMarginBoxes(activeWindow.navigator.userAgent)) return;
-    if (!this.settings.pageNumbers && !this.settings.runningHeaderFooter) return;
+    if (!s.pageNumbers && !s.runningHeaderFooter) return;
     this.oldShellNoticed = true;
     new Notice(t("notice.oldShell"));
   }
 
-  /** Der Pfad, den Obsidian für einen Anhang namens `<baseName>.pdf` wählen würde. */
-  private async attachmentPathFor(file: TFile, baseName: string): Promise<string> {
+  /** Der Pfad, den Obsidian für den Anhang wählt (`""` in anderen Modi). Obsidian legt dabei den Anhangordner an, wenn er fehlt: nur für den Lauf, der schreiben will. */
+  private async attachmentPathFor(file: TFile, s: PaperizeSettings, dateStr: string, timeStr: string): Promise<string> {
+    if (s.outputMode !== "attachmentFolder") return "";
     // `getAvailablePathForAttachment` gibt es zur Laufzeit, nicht in den öffentlichen Typings.
     const fm = this.app.fileManager as FileManagerExt;
-    if (typeof fm.getAvailablePathForAttachment === "function") {
-      return normalizePath(await fm.getAvailablePathForAttachment(`${baseName}${PDF_EXTENSION}`, file.path));
-    }
-    return normalizePath(`${file.parent ? file.parent.path : ""}/${baseName}${PDF_EXTENSION}`);
+    const name = this.attachmentName(file, s, dateStr, timeStr);
+    if (typeof fm.getAvailablePathForAttachment === "function") return normalizePath(await fm.getAvailablePathForAttachment(name, file.path));
+    return this.besidePath(file, name);
+  }
+
+  /** Derselbe Pfad für den Probelauf, ohne den Ordner anzulegen; `null`, wenn er sich so nicht sagen lässt. */
+  private async attachmentPathPeek(file: TFile, s: PaperizeSettings, dateStr: string, timeStr: string): Promise<string | null> {
+    if (s.outputMode !== "attachmentFolder") return "";
+    const name = this.attachmentName(file, s, dateStr, timeStr);
+    if (typeof (this.app.fileManager as FileManagerExt).getAvailablePathForAttachment !== "function") return this.besidePath(file, name);
+    return peekAttachmentPath(this.app, name, file.path);
+  }
+
+  /** Ohne die Anhang-Auflösung der App landet die Datei neben der Notiz. */
+  private besidePath(file: TFile, name: string): string {
+    return normalizePath(`${file.parent ? file.parent.path : ""}/${name}`);
   }
 }
