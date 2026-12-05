@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0ccc624a"
+      "ref": "0.132.0"
     },
     "code-kit": {
-      "ref": "0.109.0"
+      "ref": "0.112.0"
     }
   },
   "targets": [
@@ -290,7 +290,6 @@
       "source": "obsidian-kit",
       "from": "src/pure",
       "modules": [
-        "theme-paper",
         "shared-settings",
         "folder-hide"
       ],
@@ -307,6 +306,8 @@
       "from": "src/ts/pure",
       "modules": [
         "css-color",
+        "theme-paper",
+        "text-clip",
         "css-rules",
         "print-profile",
         "safe-markdown",

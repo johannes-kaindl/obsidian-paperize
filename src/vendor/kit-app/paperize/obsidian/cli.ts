@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.131.0, src/apps/paperize/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.132.0, src/apps/paperize/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von Paperize am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`): `paperize:status` und `paperize:export`. Der Handler übersetzt nur: Probelauf und Export sind
  *  dieselben wie bei Befehl und Ribbon (`PaperizeApp.planExport`, `exportNote`). Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins.
  *

@@ -9,7 +9,7 @@ Conventions for AI agents (Claude Code, Codex, …) working on this repository.
 Obsidian-Plugin „Paperize": exportiert die aktive Notiz als sauberes, textselektierbares Vektor-PDF — **kein** Briefkopf, keine Marke, nur der Notizinhalt. Bewusster Gegenpart zu Letterhead: Letterhead formatiert einen Geschäftsbrief, Paperize gibt einfach die Notiz als PDF aus, mit Standard-Markdown-Unterstützung und garantierter Degradation statt Abbruch. Am Desktop druckt Chromium (`<webview>.printToPDF`) die Notiz im Stil des Themes (Profile Papier und Bildschirm), am iPhone und iPad (`isDesktopOnly: false`) und als Rückfall erzeugt die eigene Engine echte Vektor-PDF-Bytes.
 
 - **Plugin-ID:** `paperize` (deployed unter `.obsidian/plugins/paperize/`).
-- **Obsidian-CLI:** `paperize:status` und `paperize:export` aus der Kit-App (`obsidian/cli.ts`), Verdrahtung `tests/cli.test.ts`; Stand 2026-12-04 am echten CLI bewiesen (57/57, Commit `dea90f5`), noch nicht veröffentlicht.
+- **Obsidian-CLI:** `paperize:status` und `paperize:export` aus der Kit-App (`obsidian/cli.ts`), Verdrahtung `tests/cli.test.ts`; Stand 2026-12-04 am echten CLI bewiesen (57/57, Commit `dea90f5`), veröffentlicht mit 0.8.0.
 - **Nicht Zero-Build:** Anders als Letterhead ist dies ein TS+esbuild-Projekt. `main.js` ist ein Build-Artefakt (`.gitignore`) — es wird von `npm run build` bzw. der Release-Action aus `src/` erzeugt, nicht committet.
 
 ## Architecture principles

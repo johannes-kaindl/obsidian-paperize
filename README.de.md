@@ -109,7 +109,7 @@ Der Einstellungen-Tab ist in fünf Sektionen gegliedert; **Ausgabe** steht vorn 
 
 Obsidian zeichnet die Einstellungen selbst, dadurch findet die Einstellungs-Suche jede Zeile; die Sektionen erscheinen als schlichte Überschriften.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-output.png" alt="Die Sektion Ausgabe im Einstellungs-Tab: Ausgabeziel auf „neben der Notiz“ und das Feld Dateiname-Schema mit dem Standardwert {title}" width="600">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-output.png" alt="Die Sektion Ausgabe im Einstellungs-Tab: Theme auf Standard, Themen-Ordner, Druckprofil Schwarz-Weiß, eigenes CSS, Ausgabeziel neben der Notiz und das Feld Dateiname-Schema mit dem Standardwert {title}" width="600">
 
 <a href="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-all.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/thumbs/settings-all.png" width="380" alt="Der gesamte Einstellungs-Tab mit allen fünf Sektionen in einem Bild: Ausgabe, Seite, Typografie, Inhalt und Umbruch"></a><br><sub>Der ganze Tab, alle fünf Sektionen (Klick für Vollansicht)</sub>
 

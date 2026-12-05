@@ -1,11 +1,11 @@
 {
   "source": "obsidian-kit",
-  "version": "0.131.0",
-  "sha": "0ccc624",
-  "vendored": "pdf/*.ts, vault-path.ts, mermaid-wait.ts, frontmatter.ts, output-target.ts, link-target.ts, print-css.ts, image-source.ts, theme-paper.ts, shared-settings.ts, folder-hide.ts",
-  "code_kit_version": "0.109.0",
-  "code_kit_vendored": "i18n.ts, settings.ts, filename-template.ts, data-url.ts, local-stamp.ts, html-escape.ts, bytes-equal.ts, cooperative-yield.ts, ensure-dir.ts, filename-policy.ts, fold-case.ts, run-state.ts, collect-css.ts, macrotask-pause.ts, print-document.ts, timeout.ts, fences.ts, rel-path.ts, run-exclusive.ts, error-message.ts, cli-contract.ts, is-record.ts, css-color.ts, css-rules.ts, print-profile.ts, safe-markdown.ts, theme-css-check.ts, theme-roles.ts, theme-registry.ts, theme-vars.ts, debounce.ts, folder-scope.ts, num.ts, settings_schema.ts, regexp-escape.ts",
+  "version": "0.132.0",
+  "sha": "288d5b3",
+  "vendored": "pdf/*.ts, vault-path.ts, mermaid-wait.ts, frontmatter.ts, output-target.ts, link-target.ts, print-css.ts, image-source.ts, shared-settings.ts, folder-hide.ts",
+  "code_kit_version": "0.112.0",
+  "code_kit_vendored": "i18n.ts, settings.ts, filename-template.ts, data-url.ts, local-stamp.ts, html-escape.ts, bytes-equal.ts, cooperative-yield.ts, ensure-dir.ts, filename-policy.ts, fold-case.ts, run-state.ts, collect-css.ts, macrotask-pause.ts, print-document.ts, timeout.ts, fences.ts, rel-path.ts, run-exclusive.ts, error-message.ts, cli-contract.ts, is-record.ts, css-color.ts, theme-paper.ts, text-clip.ts, css-rules.ts, print-profile.ts, safe-markdown.ts, theme-css-check.ts, theme-roles.ts, theme-registry.ts, theme-vars.ts, debounce.ts, folder-scope.ts, num.ts, settings_schema.ts, regexp-escape.ts",
   "note": "Verbatim snapshot aus ZWEI Quellen. Never hand-edit. Pins in tools/kit-sync.json, re-vendor via tools/sync-kit.sh (zentrales kit-sync im Dach). Seit obsidian-kit 2ab1bb5 liegt die domaenenfreie pure-Teilmenge in code-kit; der Kopf jeder Datei nennt ihre Herkunft. Seit 0.22.0 laufen pdf/layout.ts und pdf/options.ts mit. obsidian/collapsible.ts liegt in ../kit-obsidian/, siehe dortige VENDOR.json.",
-  "code_kit_sha": "1fd53dc",
+  "code_kit_sha": "9200d92",
   "license": "AGPL-3.0-or-later"
 }

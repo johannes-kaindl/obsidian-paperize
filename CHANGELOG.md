@@ -16,7 +16,7 @@ All notable changes to this project are documented here. The format follows [Kee
 - **The setting “Look on desktop” is now “Print profile”** with *Like on screen*, *Print in color, saving ink* and *Print in black and white*. A saved *Paper* becomes *Print in black and white*, which gives the same PDF; the default stays that look.
 - The command **Export active note as PDF (paper)** is now **… (black and white)**; its id is unchanged. At the command line, `profile=screen|color|mono`; `profile=paper` is still accepted and means `mono`.
 - The print profile now also applies to a chosen theme in the PDF for iPhone, iPad and the plain style. With *Standard* that PDF is unchanged.
-- Shared library update (obsidian-kit 0.131.0 plus theme source, code-kit 0.109.0).
+- Shared library update (obsidian-kit 0.132.0, code-kit 0.112.0).
 
 ## [0.8.0] — 2026-12-05
 

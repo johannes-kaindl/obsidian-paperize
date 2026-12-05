@@ -112,7 +112,7 @@ The Settings tab is grouped into five sections; **Output** comes first and holds
 
 Obsidian renders the settings itself, so every row is findable through the settings search; the sections appear as plain headings.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-output.png" alt="The Output section of the settings tab: output destination set to next to the note, and the filename scheme field showing the default {title}" width="600">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-output.png" alt="The Output section of the settings tab: theme set to Standard, themes folder, print profile in black and white, custom CSS, output destination next to the note, and the filename scheme field showing the default {title}" width="600">
 
 <a href="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-all.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/thumbs/settings-all.png" width="380" alt="The whole settings tab with all five sections in one picture: Output, Page, Typography, Content and Pagination"></a><br><sub>The whole tab, all five sections (click for full size)</sub>
 
