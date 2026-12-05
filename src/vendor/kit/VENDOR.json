@@ -1,11 +1,11 @@
 {
   "source": "obsidian-kit",
-  "version": "0.123.0",
-  "sha": "3bdc7ae",
+  "version": "0.126.0",
+  "sha": "49f7d20",
   "vendored": "pdf/*.ts, vault-path.ts, mermaid-wait.ts, frontmatter.ts, output-target.ts, link-target.ts, print-css.ts, image-source.ts",
-  "code_kit_version": "0.103.0",
+  "code_kit_version": "0.105.0",
   "code_kit_vendored": "i18n.ts, settings.ts, filename-template.ts, data-url.ts, local-stamp.ts, html-escape.ts, bytes-equal.ts, cooperative-yield.ts, ensure-dir.ts, filename-policy.ts, fold-case.ts, run-state.ts, collect-css.ts, macrotask-pause.ts, print-document.ts, timeout.ts, fences.ts, rel-path.ts, run-exclusive.ts, error-message.ts, cli-contract.ts, is-record.ts",
   "note": "Verbatim snapshot aus ZWEI Quellen. Never hand-edit. Pins in tools/kit-sync.json, re-vendor via tools/sync-kit.sh (zentrales kit-sync im Dach). Seit obsidian-kit 2ab1bb5 liegt die domaenenfreie pure-Teilmenge in code-kit; der Kopf jeder Datei nennt ihre Herkunft. Seit 0.22.0 laufen pdf/layout.ts und pdf/options.ts mit. obsidian/collapsible.ts liegt in ../kit-obsidian/, siehe dortige VENDOR.json.",
-  "code_kit_sha": "d268922",
+  "code_kit_sha": "4aa135b",
   "license": "AGPL-3.0-or-later"
 }

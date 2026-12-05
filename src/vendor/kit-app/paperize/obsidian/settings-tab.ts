@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.123.0, src/apps/paperize/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/paperize/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — Settings-Tab (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/settings.ts`, Teil Tab). Deklarativ: `getSettingDefinitions()` ist die ganze Seite, Obsidian (Floor 1.15.1) zeichnet sie selbst;
 // ein `display()` und der Nachzeichner der klassischen Setting-API sind entfallen (samt einklappbaren Sektionen, die es nur dort gab). Wer eine Einstellung hinzufügt, ergänzt `groups()`. Die Hilfe-Zeile ist die Kit-Zeile (`helpSettingDefinitionFor`).
 import { App, Platform, Plugin, PluginSettingTab } from "obsidian";

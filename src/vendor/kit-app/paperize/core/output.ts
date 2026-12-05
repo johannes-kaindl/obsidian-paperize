@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.123.0, src/apps/paperize/core/output.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.126.0, src/apps/paperize/core/output.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — Ausgabeziel, reiner Teil (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/output.ts`). Pfad, `{version}`-Zählung und Schreiben macht das Kit (`export-output`:
 // `resolveExportPath`, `writeExportOutput` mit `ifExists: "version"`); hier steht, was Paperize darüber legt: die Abbildung des gespeicherten Modus auf das Kit-Ziel, der Name je Fassung und die Regel, wann vor dem Ersetzen gefragt wird.
 import type { OutputDestination } from "../../../kit/output-target";
