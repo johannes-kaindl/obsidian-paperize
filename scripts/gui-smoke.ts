@@ -57,6 +57,8 @@ import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, closeExtra
 import { buildVault, requireEigenerBuild, stagingVaultDir } from '../../tools/obsidian-cdp/vault.js';
 
 const REPO_NAME = 'obsidian-paperize';
+/** Name des Staging-Vaults; `VAULT` (wie bei `messlauf.sh`) gibt parallelen Sessions eigene Vaults. */
+const VAULT_NAME = process.env.VAULT || REPO_NAME;
 const PLUGIN_ID = 'paperize';
 const REPO_ROOT = cwd();
 const FIXTURE_DIR = join(REPO_ROOT, 'fixtures/vault');
@@ -865,7 +867,7 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
 /* ------------------------------------------------------------------- Lauf */
 
 function setupVault(): void {
-  const vaultDir = stagingVaultDir(REPO_NAME);
+  const vaultDir = stagingVaultDir(VAULT_NAME);
   const log = buildVault({ repoRoot: REPO_ROOT, vaultDir, fixtureDir: FIXTURE_DIR, pluginId: PLUGIN_ID });
   console.log(`Staging-Vault gebaut: ${vaultDir}`);
   for (const zeile of log) console.log(`  · ${zeile}`);
@@ -1085,7 +1087,7 @@ async function main(): Promise<void> {
     throw new Error('--port <Port> ist Pflicht (Zweitinstanz, z. B. --port 9391) — kein Standardport.');
   }
   const port = Number(portArg);
-  const vaultFilter = args.value('vault') ?? REPO_NAME;
+  const vaultFilter = args.value('vault') ?? VAULT_NAME;
   const behalten = args.has('keep');
 
   const cdp = await attachTo('workspace', port, vaultFilter);
@@ -1125,7 +1127,7 @@ async function main(): Promise<void> {
 
     // Frisches Profil: Vertrauensdialog bestätigen, Restricted Mode aufheben, Plugin laden — nur im
     // eigenen Staging-Vault. Muss VOR dem Lesen der Einstellungen laufen (sie liegen im Plugin).
-    const klar = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: REPO_NAME, sprache: 'en' });
+    const klar = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: VAULT_NAME, sprache: 'en' });
 
     // Der Treiber misst den Vektor-Weg (Core-14-Engine, `(…) Tj` im Klartext); Chromium-PDFs sind komprimiert und
     // gehören der Druck-Matrix (`npm run smoke:print`). Abschnitt I lädt das Plugin neu, um den echten Druck wiederzuhaben.

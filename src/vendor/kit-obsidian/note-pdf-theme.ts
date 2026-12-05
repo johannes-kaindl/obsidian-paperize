@@ -52,7 +52,8 @@ function pageColorsOf(app: App, values: ThemeValues): PageColors {
     const value = side.get(name)?.trim();
     return value !== undefined && parseCssColor(value) !== null ? value : null;
   };
-  return { background: literal("--background-primary"), muted: literal("--text-muted") };
+  // Ohne eigenen gedämpften Ton trägt die Textfarbe des Themes die Seitenzahl: sie ist auf seinem Grund lesbar.
+  return { background: literal("--background-primary"), muted: literal("--text-muted") ?? literal("--text-normal") };
 }
 
 const CALLOUT_SIGNALS: readonly (readonly ["info" | "good" | "warning" | "error", readonly string[]])[] = [

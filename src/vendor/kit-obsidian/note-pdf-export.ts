@@ -189,7 +189,9 @@ export async function renderDesktopNotePdf(input: DesktopNotePdfInput): Promise<
       // Der Gast hat kein app://-Origin: Bilder gehen als data:-URL hinein (Kit-Baustein `inlineImages`, 15 s je Bild), was scheitert, bleibt stehen.
       await inlineImages(host, { timeoutMs: NOTE_PDF_IMAGE_TIMEOUT_MS, onFail: (src, e) => { warn(`note-pdf-export: image not inlined ${src}`, e); } });
       const theme = input.theme ?? {};
-      const colors = theme.pageColors ?? probeColors(host);
+      // Was ein gewähltes Theme nicht wörtlich nennt, kommt für die Seitenzahl aus dem laufenden Dokument; ohne Farbe stünde sie schwarz auf dunklem Grund.
+      const probed = probeColors(host);
+      const colors = theme.pageColors ? { background: theme.pageColors.background, muted: theme.pageColors.muted ?? probed.muted } : probed;
       let source: Parameters<typeof collectDocumentCss>[0] = activeDocument;
       if (theme.dropActiveCss) {
         const without = styleSheetsWithout(activeDocument, theme.dropActiveCss);

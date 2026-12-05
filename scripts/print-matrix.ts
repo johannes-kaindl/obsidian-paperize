@@ -48,6 +48,8 @@ import { buildVault, requireEigenerBuild, stagingVaultDir } from '../../tools/ob
 import { beendeZweitinstanzMitHome, starteZweitinstanzMitHome } from '../../tools/obsidian-cdp/zweitinstanz.js';
 
 const REPO_NAME = 'obsidian-paperize';
+/** Name des Staging-Vaults; `VAULT` (wie bei `messlauf.sh`) gibt parallelen Sessions eigene Vaults. */
+const VAULT_NAME = process.env.VAULT || REPO_NAME;
 const PLUGIN_ID = 'paperize';
 const REPO_ROOT = cwd();
 const FIXTURE_DIR = join(REPO_ROOT, 'fixtures/vault');
@@ -225,6 +227,28 @@ export function messeKontrast(pdf: string, wort: string, seite = 1): { ratio: nu
   }
 }
 
+/** Kontrast der Seitenzahl: unterer Rand der ersten Seite (Mitte), häufigste Farbe gegen die am weitesten entfernte, 100 dpi. */
+export function messeSeitenzahl(pdf: string): number {
+  const dir = mkdtempSync(join(tmpdir(), 'paperize-seitenzahl-'));
+  try {
+    werkzeug('pdftoppm', ['-r', '100', '-f', '1', '-l', '1', '-singlefile', pdf, join(dir, 'z')]);
+    const bild = leseP6(readFileSync(join(dir, 'z.ppm')));
+    const zaehler = new Map<number, number>();
+    for (let y = Math.floor(bild.h * 0.93); y < Math.floor(bild.h * 0.99); y++) {
+      for (let x = Math.floor(bild.w * 0.35); x < Math.floor(bild.w * 0.65); x++) {
+        const i = (y * bild.w + x) * 3;
+        const key = ((bild.data[i] ?? 0) << 16) | ((bild.data[i + 1] ?? 0) << 8) | (bild.data[i + 2] ?? 0);
+        zaehler.set(key, (zaehler.get(key) ?? 0) + 1);
+      }
+    }
+    const rgb = (key: number): number[] => [(key >> 16) & 255, (key >> 8) & 255, key & 255];
+    const grund = rgb([...zaehler.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 0xffffff);
+    return Math.max(1, ...[...zaehler.keys()].map((k) => kontrastVerhaeltnis(rgb(k), grund)));
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
+
 /** Text einer einzelnen Seite. */
 export function seitenText(pdf: string, seite: number): string {
   return werkzeug('pdftotext', ['-layout', '-f', String(seite), '-l', String(seite), pdf, '-']);
@@ -325,6 +349,7 @@ const P3 = 'P3 Mermaid-Knoten hell, Text lesbar';
 const M11 = 'M11 verdecktes Fenster: Export läuft oder der Rückfall ist dokumentiert';
 const KONTRAST_PAPIER = 7;
 const KONTRAST_CODE = 4.5;
+const KONTRAST_SEITENZAHL = 3;
 const KONTRAST_CALLOUT = 4.5;
 const KNOTEN_HELL_MIN = 150;
 const WEG = 'Weg: Desktop-Druck ohne Rückfall';
@@ -457,7 +482,7 @@ async function verbinde(port: number): Promise<Cdp> {
   let letzter = '';
   while (Date.now() < ende) {
     try {
-      const cdp = await attachTo('workspace', port, REPO_NAME);
+      const cdp = await attachTo('workspace', port, VAULT_NAME);
       if (cdp) return cdp;
     } catch (e) { letzter = (e as Error).message; }
     await new Promise((r) => setTimeout(r, 1000));
@@ -516,11 +541,12 @@ async function themeQuelle(cdp: Cdp, vaultDir: string, outDir: string, arm: Arm,
   };
 
   await punkt(0, async () => {
-    const { l, befund } = await lauf('tq1-datei-screen', { theme: 'sepia' }, 'screen');
+    const { l, befund, pdf } = await lauf('tq1-datei-screen', { theme: 'sepia' }, 'screen');
+    const zahl = messeSeitenzahl(pdf);
     const ersetzt = !l.konsole.some((z) => NICHT_GEFUNDEN.test(z));
     const courier = /courier/i.test(schriften(befund));
-    return [desktop(l, befund) && istEcke(befund, [16, 32, 48]) && ersetzt && courier && fehlendeMarker(befund.text).length === 0,
-      `Ecke ${ecke(befund)} (Soll rgb(16, 32, 48)), aktives Stilblatt ${ersetzt ? 'ersetzt' : 'NICHT gefunden'}, Schriften ${schriften(befund)}, fehlende Marker ${fehlendeMarker(befund.text).join(',') || 'keine'}, Notice „${l.notices}“`];
+    return [desktop(l, befund) && istEcke(befund, [16, 32, 48]) && ersetzt && courier && zahl >= KONTRAST_SEITENZAHL && fehlendeMarker(befund.text).length === 0,
+      `Seitenzahl ${zahl.toFixed(1)}:1, Ecke ${ecke(befund)} (Soll rgb(16, 32, 48)), aktives Stilblatt ${ersetzt ? 'ersetzt' : 'NICHT gefunden'}, Schriften ${schriften(befund)}, fehlende Marker ${fehlendeMarker(befund.text).join(',') || 'keine'}, Notice „${l.notices}“`];
   });
   await punkt(1, async () => {
     const { l, befund, pdf } = await lauf('tq2-datei-farbe', { theme: 'sepia' }, 'color');
@@ -529,18 +555,20 @@ async function themeQuelle(cdp: Cdp, vaultDir: string, outDir: string, arm: Arm,
       `Ecke ${ecke(befund)}, Fließtext ${k ? `${k.ratio.toFixed(1)}:1 rgb(${k.fg.join(', ')})` : '?'}`];
   });
   await punkt(2, async () => {
-    const { l, befund } = await lauf('tq3-installiert', { theme: 'obsidian:Probe' }, 'screen');
-    return [desktop(l, befund) && istEcke(befund, [32, 48, 16]) && !l.konsole.some((z) => NICHT_GEFUNDEN.test(z)), `Ecke ${ecke(befund)} (Soll rgb(32, 48, 16)), Schriften ${schriften(befund)}, Notice „${l.notices}“`];
+    const { l, befund, pdf } = await lauf('tq3-installiert', { theme: 'obsidian:Probe' }, 'screen');
+    const zahl = messeSeitenzahl(pdf);
+    return [desktop(l, befund) && istEcke(befund, [32, 48, 16]) && zahl >= KONTRAST_SEITENZAHL && !l.konsole.some((z) => NICHT_GEFUNDEN.test(z)), `Seitenzahl ${zahl.toFixed(1)}:1, Ecke ${ecke(befund)} (Soll rgb(32, 48, 16)), Schriften ${schriften(befund)}, Notice „${l.notices}“`];
   });
   await punkt(3, async () => {
     const { l, befund } = await lauf('tq4-notiz', {}, 'screen', 'Muster-Sepia.md');
     return [desktop(l, befund) && istEcke(befund, [16, 32, 48]), `Ecke ${ecke(befund)}, Notice „${l.notices}“`];
   });
   await punkt(4, async () => {
-    const { l, befund } = await lauf('tq5-ladend', { theme: 'ladend' }, 'screen');
+    const { l, befund, pdf } = await lauf('tq5-ladend', { theme: 'ladend' }, 'screen');
+    const zahl = messeSeitenzahl(pdf);
     const fehlt = fehlendeMarker(befund.text);
-    return [desktop(l, befund) && istEcke(befund, [48, 32, 16]) && fehlt.length === 0 && /load files from outside/i.test(l.notices),
-      `Ecke ${ecke(befund)} (wörtlicher Wert rgb(48, 32, 16)), fehlende Marker ${fehlt.join(',') || 'keine'} (die Regel des Textes verbärge H2), Notice „${l.notices}“`];
+    return [desktop(l, befund) && istEcke(befund, [48, 32, 16]) && zahl >= KONTRAST_SEITENZAHL && fehlt.length === 0 && /load files from outside/i.test(l.notices),
+      `Seitenzahl ${zahl.toFixed(1)}:1, Ecke ${ecke(befund)} (wörtlicher Wert rgb(48, 32, 16)), fehlende Marker ${fehlt.join(',') || 'keine'} (die Regel des Textes verbärge H2), Notice „${l.notices}“`];
   });
   await punkt(5, async () => {
     const { l, befund } = await lauf('tq6-css', { customCss: '.markdown-rendered h2 { display: none !important; }' }, 'mono');
@@ -618,8 +646,8 @@ async function fahreArm(arm: Arm, port: number, vaultDir: string, outDir: string
   // Fremdes HOME mit Link auf den Schlüsselbund (Welle 35, TREIBER-HOME): die CLI der Haupt-App bleibt heil; Aufräumen übernimmt beendeZweitinstanzMitHome.
   const inst = container ? null : starteZweitinstanzMitHome({
     port,
-    profilBasis: `/tmp/obs-test-${REPO_NAME}-druck`,
-    vaultName: REPO_NAME,
+    profilBasis: `/tmp/obs-test-${VAULT_NAME}-druck`,
+    vaultName: VAULT_NAME,
     vaultPfad: vaultDir,
     startargumente: (profil) => zweitinstanzStartargumente({ profil, port, sprache: 'en' }),
     frisch: true,
@@ -631,7 +659,7 @@ async function fahreArm(arm: Arm, port: number, vaultDir: string, outDir: string
     await cdp.mitschnitt((zeile) => { if (/Paperize|desktop print|PrintToPdf|note-pdf-export/i.test(zeile)) konsole.push(zeile); });
     await requireVisible(cdp);
     requireEigenerBuild(join(vaultDir, '.obsidian/plugins', PLUGIN_ID, 'main.js'), join(REPO_ROOT, 'main.js'), (m) => console.log(`WARNUNG: ${m}`));
-    const klar = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: REPO_NAME, sprache: 'en' });
+    const klar = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: VAULT_NAME, sprache: 'en' });
     console.log(`  ${klar.hinweis}`);
 
     const stand = await cdp.evaluate<{ dunkel: boolean; hell: boolean; css: string; version: string }>(`
@@ -825,7 +853,7 @@ async function main(): Promise<void> {
 
   const container = args.has('container');
   const b = createBilanz({ punkte: sollListe(arme, nurGegenprobe) });
-  const vaultDir = stagingVaultDir(REPO_NAME);
+  const vaultDir = stagingVaultDir(VAULT_NAME);
   if (args.has('container-setup')) {
     // Vorbereitung für M12 (Linux im Container): Vault bauen und das Thema des Arms setzen, danach startet der Aufrufer den Container.
     for (const z of buildVault({ repoRoot: REPO_ROOT, vaultDir, fixtureDir: FIXTURE_DIR, pluginId: PLUGIN_ID })) console.log(`  · ${z}`);
