@@ -11,7 +11,7 @@ An Obsidian plugin that exports the active note as a clean, text-selectable **PD
 ## Features
 
 - **One command, one PDF:** run **Export active note as PDF** (command palette or the ribbon icon) and the active note becomes a real, text-selectable PDF — no browser print dialog, no screenshot detour.
-- **On desktop, the PDF looks like your note.** Callouts keep their box, Mermaid diagrams and formulas are drawn, and the fonts and colours of your theme carry over, with the fonts embedded. Two looks: **Paper** (white page, dark text, thin lines, saves ink, independent of the theme's colours; the default) and **As in Obsidian** (the theme as it is, including a dark page). See [Two looks on desktop](#two-looks-on-desktop).
+- **On desktop, the PDF looks like your note.** Callouts keep their box, Mermaid diagrams and formulas are drawn, and the fonts and colours of your theme carry over, with the fonts embedded. You choose how colours are prepared for paper (**Print profile**: black and white by default, colour on a white page, or like on screen) and, if you want, another theme or your own theme file. See [Looks and themes](#looks-and-themes).
 - **Bilingual UI (English / German):** commands, settings, and notices follow your Obsidian display language automatically — no separate setting.
 - **Standard Markdown scope:** headings, paragraphs, bold/italic/inline code, nested ordered and unordered lists, blockquotes, horizontal rules, links, images (re-encoded as JPEG), fenced code blocks, and simple tables.
 - **Graceful degradation, never a failed export:** on iPhone and iPad (and when the desktop path is not available), elements outside that scope (math, embeds, and other Obsidian-specific rendering) are simplified instead of breaking the export: embeds and the like become plain text, a formula becomes a marker with its LaTeX source. Callouts are drawn as boxes with their title. A single summary notice tells you how many elements were simplified so you can check the source note if it matters.
@@ -58,7 +58,7 @@ Then: Obsidian → Settings → Community plugins → reload → enable **Paperi
 ## Usage
 
 1. Open any Markdown note.
-2. Run **Export active note as PDF** (command palette) or click the ribbon icon. On desktop there are two more commands, **… (as in Obsidian)** and **… (paper)**, which pick the look for this export; the first one follows the setting **Look on desktop**.
+2. Run **Export active note as PDF** (command palette) or click the ribbon icon. On desktop there are two more commands, **… (as in Obsidian)** and **… (black and white)**, which pick the print profile for this export; the first one follows the setting **Print profile**.
 3. The PDF appears at the configured output location (see **Configuration → Output destination** below). If any elements were simplified during export, a notice tells you how many.
 
 The raw YAML frontmatter block is never printed; by default its fields appear as a small metadata list at the top instead (**Show frontmatter as a metadata block**, configurable). The first heading (or the note's filename, if there is none) becomes the title.
@@ -72,7 +72,7 @@ The plugin adds two commands to Obsidian's command line interface (it has to be 
 | Command | Parameters | What it does |
 | --- | --- | --- |
 | `paperize:status` | `format=json` | Reads: the commands and the settings that decide what an export does |
-| `paperize:export` | exactly one of `path=`, `file=`; `overwrite` or `dry-run`; `profile=paper` or `profile=screen`; `format=json` | Writes one note as a PDF to the **Output destination** of the settings |
+| `paperize:export` | exactly one of `path=`, `file=`; `overwrite` or `dry-run`; `profile=screen`, `profile=color` or `profile=mono`; `format=json` | Writes one note as a PDF to the **Output destination** of the settings |
 
 `path=` is an exact path from the vault root, `file=` is resolved like a wikilink. `dry-run` writes nothing and names the file the real call would write:
 
@@ -88,7 +88,7 @@ $ obsidian paperize:export path=shelf/Garden.md format=json
 {"ok":false,"error":{"code":"refused","message":"\"paperize:export\" runs only with the switch overwrite; it would do this: Would export shelf/Garden.md to shelf/Garden.pdf (no file is there yet).", …},"data":{"planned":{"effect":"created","paths":["shelf/Garden.pdf"]}, …}}
 
 $ obsidian paperize:export path=shelf/Garden.md overwrite format=json
-{"ok":true,"effect":"created","paths":["shelf/Garden.pdf"],"data":{"engine":"theme","profile":"paper","fell_back":false,"simplified":0, …}, …}
+{"ok":true,"effect":"created","paths":["shelf/Garden.pdf"],"data":{"engine":"theme","profile":"mono","theme":"standard","fell_back":false,"simplified":0, …}, …}
 ```
 
 An export to the same place answers `"effect":"changed"`: the file was replaced. With the destination *share/open out of the vault* the export is refused, because it ends in a dialog of the system:
@@ -112,13 +112,16 @@ The Settings tab is grouped into five sections; **Output** comes first and holds
 
 Obsidian renders the settings itself, so every row is findable through the settings search; the sections appear as plain headings.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-output.png" alt="The Output section of the settings tab: output destination set to next to the note, and the filename scheme field showing the default {title}" width="600">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-output.png" alt="The Output section of the settings tab: theme set to Standard, themes folder, print profile in black and white, custom CSS, output destination next to the note, and the filename scheme field showing the default {title}" width="600">
 
 <a href="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-all.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/thumbs/settings-all.png" width="380" alt="The whole settings tab with all five sections in one picture: Output, Page, Typography, Content and Pagination"></a><br><sub>The whole tab, all five sections (click for full size)</sub>
 
 | Section | Setting | Description | Default |
 | --- | --- | --- | --- |
-| Output | **Look on desktop** | *Paper* (saves ink, independent of the theme's colours) or *As in Obsidian* (keeps the theme, including a dark background). Desktop only. | Paper |
+| Output | **Theme** | The look of the PDF: *Standard (as Obsidian shows it)*, the active Obsidian theme, an installed theme or a file from your themes folder. A note can override it with the property `pdf-theme` (or `theme`). | Standard |
+| Output | **Themes folder** | Vault folder with your own theme files (`.css`). | *(empty)* |
+| Output | **Print profile** | *Like on screen*, *Print in color, saving ink* or *Print in black and white*. | Black and white |
+| Output | **Custom CSS** | Added after the theme, in the PDF printed on the desktop only. CSS that would load something from outside is left out. | *(empty)* |
 | Output | **Output destination** | Where the PDF is written: *next to the note*, *Obsidian attachment folder*, *custom folder*, or *share/open out of the vault*. | Next to the note |
 | Output | **Custom output folder** | Vault-relative folder, with folder suggestions as you type. Only shown when the destination is *custom folder*. | *(empty)* |
 | Output | **Open the PDF after export (default app)** | Opens the saved file in your default PDF app. Hidden in the *share/open* mode, which always opens or shares. | Off |
@@ -154,16 +157,19 @@ By default the PDF is named after the note (`{title}`). The scheme accepts these
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/filename-versions.png" alt="The file explorer showing Quarterly Field Report v1.pdf and v2.pdf side by side with the note, after exporting twice with the {title} v{version} scheme" width="600">
 
-## Two looks on desktop
+## Looks and themes
 
-On desktop, Paperize renders your note the way Obsidian shows it, then prints it with Obsidian's built-in browser engine (Chromium). The text stays selectable, and the fonts of your theme are embedded. Pick the look with **Look on desktop** or with the command:
+On desktop, Paperize renders your note the way Obsidian shows it, then prints it with Obsidian's built-in browser engine (Chromium). The text stays selectable, and the fonts of your theme are embedded. **Print profile** (or the command) says how colours are prepared for paper:
 
-- **Paper** (default): white page, dark single-colour text, thin lines instead of filled areas, links underlined, diagrams in their light version. A dark theme never costs you ink.
-- **As in Obsidian:** the theme as it is, including the page background and the colours of callouts and code.
+- **Print in black and white** (default; the former *Paper* look): white page, dark single-colour text, thin lines instead of filled areas, links underlined, diagrams in their light version. A dark theme never costs you ink. Pictures and drawings keep their colours.
+- **Print in color, saving ink:** white page, the light colours of the theme prepared for paper, links underlined.
+- **Like on screen:** the theme as it is, including the page background and the colours of callouts and code.
 
-Page size, margins, title, metadata, page numbers, footer, page-break marker and the pagination switches apply to both looks. Page numbers and the footer need Obsidian on Chromium 131 or newer; on an older installation Paperize still uses the theme-style path, leaves them out and says so once per session.
+**Theme** picks where the look comes from. *Standard* prints what Obsidian shows. Another installed theme or a `.css` file from the **Themes folder** replaces the style sheet of the active theme for the PDF. If its text would load something from outside (`@import`, web addresses), only the values written literally in it are used, and a notice says so. Only the active Obsidian theme is read completely; the others give the values written literally in them. On iPhone, iPad and in the plain style, a chosen theme gives its colours to the PDF, the fonts stay the standard PDF fonts. A theme file never ends up in your vault or goes anywhere; it is read at export time.
 
-**Where this was checked:** macOS with Obsidian 1.15.1 (Chromium 142) and Linux in a container with Obsidian 1.15.0 (Chromium 150), with the Field Report theme in light and dark and with the default theme. **Not checked:** Windows, Obsidian installations older than Chromium 131, other themes. The iPhone and iPad path is unchanged.
+Page size, margins, title, metadata, page numbers, footer, page-break marker and the pagination switches apply to every profile. Page numbers and the footer need Obsidian on Chromium 131 or newer; on an older installation Paperize still uses the theme-style path, leaves them out and says so once per session.
+
+**Where this was checked:** see [docs/SMOKE.md](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/docs/SMOKE.md). **Not checked:** Windows, iPhone and iPad with a chosen theme, Obsidian installations older than Chromium 131.
 
 ## How it works
 

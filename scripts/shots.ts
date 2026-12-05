@@ -85,6 +85,8 @@ import { buildVault, stagingVaultDir } from '../../tools/obsidian-cdp/vault.js';
 
 const PLUGIN_ID = 'paperize';
 const REPO_NAME = 'obsidian-paperize';
+/** Vault-Name = Repo-Name, `SHOTS_VAULT` überschreibt ihn (parallele Läufe, eigener Ordner). */
+const VAULT_NAME = env.SHOTS_VAULT || REPO_NAME;
 const OUT_DIR = 'docs/images';
 const CAPTURE_WIDTH = 1200;
 const THUMB_WIDTH = 380;
@@ -466,8 +468,16 @@ const SHOTS: Shot[] = [
         if (ziel) ziel.setAttribute("data-shot", "output");
         return Boolean(ziel);
       `);
-      const box = await boxOf(cdp, '.setting-group[data-shot="output"]', PADDING);
-      return box ?? boxOf(cdp, '.vertical-tab-content', PADDING);
+      // Seit der Theme-Quelle ist die Gruppe höher als das Einstellungen-Fenster; ein Ausschnitt darüber hinaus kommt schwarz (gemessen 2026-12-05).
+      // Deshalb für diese Aufnahme die Fensterhöhe anheben (wie der Einstellungs-Shot von epub-exporter).
+      const breite = await cdp.evaluate<number>('return window.innerWidth;');
+      await cdp.send('Emulation.setDeviceMetricsOverride', { width: breite, height: 2000, deviceScaleFactor: 1, mobile: false });
+      await new Promise((r) => setTimeout(r, 600));
+      const box = (await boxOf(cdp, '.setting-group[data-shot="output"]', PADDING)) ?? (await boxOf(cdp, '.vertical-tab-content', PADDING));
+      if (!box) return null;
+      const png = await capture(cdp, box, 2);
+      await cdp.send('Emulation.clearDeviceMetricsOverride', {});
+      return { png };
     },
   },
   {
@@ -540,7 +550,7 @@ async function main(): Promise<void> {
   }
 
   if (argv.includes('--setup')) {
-    const vaultDir = stagingVaultDir(REPO_NAME);
+    const vaultDir = stagingVaultDir(VAULT_NAME);
     console.log(`Aufnahme-Vault: ${vaultDir}`);
     for (const zeile of buildVault({
       repoRoot,
@@ -574,11 +584,11 @@ async function main(): Promise<void> {
   const nur = flag('--only');
   if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
 
-  const cdp = await attachTo('workspace', port, REPO_NAME);
+  const cdp = await attachTo('workspace', port, VAULT_NAME);
   if (!cdp) {
     throw new Error(
-      `Kein Obsidian-Fenster mit dem Vault "${REPO_NAME}" auf Port ${port}.\n` +
-      `  open "obsidian://open?vault=${REPO_NAME}"`,
+      `Kein Obsidian-Fenster mit dem Vault "${VAULT_NAME}" auf Port ${port}.\n` +
+      `  open "obsidian://open?vault=${VAULT_NAME}"`,
     );
   }
   console.log(`Verbunden auf Port ${port}.\n`);
@@ -586,7 +596,7 @@ async function main(): Promise<void> {
 
   // Frisches Profil: Vertrauensdialog bestätigen, Restricted Mode aufheben, Plugin laden, Aufnahmesprache setzen. Ohne den Aufruf zeigt jedes Bild
   // den Vertrauensdialog, und das Plugin fehlt im Renderer (Brücke README § Frisches Profil vorbereiten).
-  const vor = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: REPO_NAME, sprache: 'en' });
+  const vor = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: VAULT_NAME, sprache: 'en' });
   console.log(`Instanz: ${vor.hinweis}`);
 
   const lage = await cdp.evaluate<{ version: string; sprache: string; pluginAn: boolean }>(`

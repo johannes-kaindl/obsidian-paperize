@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.132.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — der Ablauf (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/main.ts` und `output.ts`): aktive Notiz lesen, Ziel auflösen, bei Bedarf fragen, Fortschritt zeigen, rendern (Desktop-Druck oder Vektor),
 // schreiben. Die Wege selbst sind das Kit-Modul `note-pdf-export`; hier steht, was Paperize darüber legt.
 //
@@ -13,10 +13,9 @@
 // (Ziel und „ersetzt?“), ohne zu rendern, zu schreiben oder den Anhangordner anzulegen (`peekAttachmentPath`).
 import { Notice, normalizePath, type Plugin, type TFile } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
-import { mergeSettings } from "../../../kit/settings";
 import { localParts } from "../../../kit/local-stamp";
 import { supportsPageMarginBoxes } from "../../../kit/print-document";
-import { buildFilename, deriveTitle, stripFrontmatter, type DesktopProfile } from "../../../kit/pdf/note-export-core";
+import { buildFilename, deriveTitle, stripFrontmatter, type DesktopProfile, normalizeDesktopProfile } from "../../../kit/pdf/note-export-core";
 import type { PdfPlaceholders } from "../../../kit/pdf/dom-to-ir";
 import { confirmAction } from "../../../kit-obsidian/confirm";
 import { EXPORT_PROGRESS_STRINGS_DE, EXPORT_PROGRESS_STRINGS_EN, isExportCancelled, startExportProgress, type ExportProgress } from "../../../kit-obsidian/export-progress";
@@ -25,9 +24,13 @@ import { peekAttachmentPath } from "../../../kit-obsidian/attachment-path";
 import { SHARE_EXPORT_STRINGS_DE, SHARE_EXPORT_STRINGS_EN } from "../../../kit-obsidian/share-export";
 import { PrintToPdfError, isDesktopPrintAvailable, printHtmlToPdf } from "../../../kit-obsidian/print-to-pdf";
 import { renderDesktopNotePdf, renderVectorNotePdf } from "../../../kit-obsidian/note-pdf-export";
+import { notePdfTheme } from "../../../kit-obsidian/note-pdf-theme";
+import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, exportThemeProblemText, type ExportTheme, type ExportThemeProblem } from "../../../kit-obsidian/theme-export";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
-import { DEFAULT_SETTINGS, type PaperizeSettings } from "../core/settings";
+import { readPaperizeSettings, type PaperizeSettings } from "../core/settings";
+import { readPdfTheme } from "./theme";
 import { PDF_EXTENSION, asksBeforeReplace, outputRequest } from "../core/output";
+import { PAPERIZE_STRINGS_DE, PAPERIZE_STRINGS_EN } from "../strings";
 import type { PaperizeSettingsHost } from "./settings-tab";
 
 /** Der Ordner, in den der Teilen-Modus schreibt (direkt im Vault-Stamm, vor jedem Export geleert). */
@@ -55,6 +58,12 @@ export function buildPdfPlaceholders(): PdfPlaceholders {
   };
 }
 
+/** Der Satz zu einem Befund; `skipped` steht in den Texten des Plugins, alles andere ist der gemeinsame Wortlaut der Theme-Quelle. */
+export function themeNoteText(note: ThemeNote, lang: "en" | "de"): string {
+  if (note.kind === "skipped") return ((lang === "de" ? PAPERIZE_STRINGS_DE : PAPERIZE_STRINGS_EN)["notice.themeSkipped"] ?? "{0}").replace("{0}", () => note.label);
+  return exportThemeProblemText(lang === "de" ? EXPORT_THEME_STRINGS_DE : EXPORT_THEME_STRINGS_EN, note);
+}
+
 /** Welcher Weg das PDF erzeugt hat: der Desktop-Druck im Stil des Themes oder die schlichte Vektor-Engine. */
 export type ExportEngine = "theme" | "plain";
 
@@ -76,6 +85,19 @@ export interface SavedPdf {
   fellBack: boolean;
   /** Elemente, die die Vektor-Engine nur vereinfacht darstellt. */
   simplified: number;
+  /** Anzeigename des geltenden Themes. */
+  theme: string;
+  /** Was am Theme nicht so wirkte, wie gewählt. */
+  themeNotes: ThemeNote[];
+}
+
+/** `skipped`: der Text eines Themes blieb draußen, weil er etwas laden würde. */
+export type ThemeNote = ExportThemeProblem | { kind: "skipped"; label: string };
+
+/** Welche Befunde für den Weg gelten: am Desktop liefert das CSS des Dokuments oder der rohe Theme-Text die Farben, ein fehlendes Wertepaar ist dort keine Meldung. */
+function themeNotes(theme: ExportTheme, engine: ExportEngine, skipped: boolean): ThemeNote[] {
+  if (engine === "plain") return theme.problems;
+  return [...theme.problems.filter((p) => p.kind !== "no-colors"), ...(skipped ? [{ kind: "skipped" as const, label: theme.label }] : [])];
 }
 
 export type ExportOutcome =
@@ -94,8 +116,7 @@ export type ExportPreview =
   | { status: "unknown-path" };
 
 export class PaperizeApp implements PaperizeSettingsHost {
-  // `mergeSettings` statt Spread: `{ ...DEFAULT_SETTINGS }` teilt die `uiCollapsed`-Referenz mit den Vorgaben, ein Zuklappen würde sie mutieren.
-  settings: PaperizeSettings = mergeSettings(DEFAULT_SETTINGS, null);
+  settings: PaperizeSettings = readPaperizeSettings(null);
   // Öffentliche Naht für Treiber: `null` heißt „kein Desktop-Weg, keine Notice“ (Vektor-Weg pur).
   desktopPrint: typeof printHtmlToPdf | null = printHtmlToPdf;
   // Ein Export zur Zeit: ein zweiter Klick auf den Ribbon-Knopf startete sonst einen parallelen Lauf.
@@ -115,7 +136,7 @@ export class PaperizeApp implements PaperizeSettingsHost {
   get desktopPrintReady(): boolean { return this.desktopPrint !== null && isDesktopPrintAvailable(); }
 
   async loadSettings(): Promise<void> {
-    this.settings = mergeSettings(DEFAULT_SETTINGS, await this.plugin.loadData());
+    this.settings = readPaperizeSettings(await this.plugin.loadData());
   }
 
   async saveSettings(): Promise<void> {
@@ -123,7 +144,9 @@ export class PaperizeApp implements PaperizeSettingsHost {
   }
 
   /** Ohne Angabe gilt die Einstellung: so folgen Ribbon und `export-pdf` dem gewählten Profil. */
-  async exportActive(profile: DesktopProfile = this.settings.desktopProfile): Promise<void> {
+  async exportActive(requested: DesktopProfile = this.settings.printProfile): Promise<void> {
+    // Die Naht für Treiber und fremde Aufrufer kennt noch `paper`.
+    const profile = normalizeDesktopProfile(requested);
     const file = this.app.workspace.getActiveFile();
     if (!file || file.extension !== "md") { new Notice(t("notice.noActiveNote")); return; }
     const outcome = await this.exportNote(file, { profile, confirmReplace: (path) => this.confirmReplace(path), mayOpen: true });
@@ -157,13 +180,15 @@ export class PaperizeApp implements PaperizeSettingsHost {
 
       progress = startExportProgress({ strings: getLang() === "de" ? EXPORT_PROGRESS_STRINGS_DE : EXPORT_PROGRESS_STRINGS_EN });
       const checkpoint = (): Promise<void> => progress!.checkpoint();
+      const theme = await readPdfTheme(this.app, s, this.app.metadataCache.getFileCache(file)?.frontmatter ?? {});
+      const look = await notePdfTheme(this.app, theme, options.profile);
       let bytes: Uint8Array | null = null;
       let totalUnsupported = 0;
       let fellBack = false;
       if (this.desktopPrint && isDesktopPrintAvailable()) {
         this.noticeOldShell(s);
         try {
-          bytes = await renderDesktopNotePdf({ app: this.app, file, body, title, profile: options.profile, settings: s, dateStr, checkpoint, print: this.desktopPrint });
+          bytes = await renderDesktopNotePdf({ app: this.app, file, body, title, profile: options.profile, settings: s, dateStr, checkpoint, print: this.desktopPrint, theme: look.desktop });
         } catch (e) {
           if (isExportCancelled(e) || (e instanceof PrintToPdfError && e.kind === "aborted")) throw e;
           console.warn("Paperize: desktop print path failed, using the plain style", e);
@@ -173,7 +198,7 @@ export class PaperizeApp implements PaperizeSettingsHost {
       }
       const engine: ExportEngine = bytes ? "theme" : "plain";
       if (!bytes) {
-        const vector = await renderVectorNotePdf({ app: this.app, file, body, title, settings: s, dateStr, checkpoint, placeholders: buildPdfPlaceholders() });
+        const vector = await renderVectorNotePdf({ app: this.app, file, body, title, settings: s, dateStr, checkpoint, placeholders: buildPdfPlaceholders(), theme: look.vector });
         bytes = vector.bytes;
         totalUnsupported = vector.unsupported;
       }
@@ -183,7 +208,9 @@ export class PaperizeApp implements PaperizeSettingsHost {
       const written = await this.write(bytes, s, target.request, options.mayOpen);
       progress.finish();
       if (totalUnsupported > 0) new Notice(t("notice.simplified", totalUnsupported));
-      return written === null ? { status: "shared" } : { status: "saved", ...written, engine, fellBack, simplified: totalUnsupported };
+      const notes = themeNotes(theme, engine, look.skippedRaw !== null);
+      for (const n of notes) new Notice(themeNoteText(n, getLang() === "de" ? "de" : "en"));
+      return written === null ? { status: "shared" } : { status: "saved", ...written, engine, fellBack, simplified: totalUnsupported, theme: theme.label, themeNotes: notes };
     } catch (e) {
       if (isExportCancelled(e)) return { status: "cancelled" };
       return { status: "failed", error: e, writing };

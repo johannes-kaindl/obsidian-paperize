@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/paperize/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.132.0, src/apps/paperize/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von Paperize am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`): `paperize:status` und `paperize:export`. Der Handler übersetzt nur: Probelauf und Export sind
  *  dieselben wie bei Befehl und Ribbon (`PaperizeApp.planExport`, `exportNote`). Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins.
  *
@@ -8,13 +8,13 @@ import type { Plugin, TFile } from "obsidian";
 import { registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { CliActionError, cliStateText, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
 import { errorMessage } from "../../../kit/error-message";
-import type { DesktopProfile } from "../../../kit/pdf/note-export-core";
+import { normalizeDesktopProfile, type DesktopProfile } from "../../../kit/pdf/note-export-core";
 import type { OutputMode, PaperizeSettings } from "../core/settings";
-import type { ExportEngine, PaperizeApp } from "./app";
+import { themeNoteText, type ExportEngine, type PaperizeApp } from "./app";
 
 const OUTPUT_NAMES: Record<OutputMode, string> = { nextToNote: "beside-note", attachmentFolder: "attachment-folder", customFolder: "custom-folder", share: "share" };
 
-const PROFILE: CliParamSpec = { name: "profile", value: "<paper|screen>", description: "Look of the PDF on the desktop print path: paper, or screen (as in Obsidian). Without it the setting counts." };
+const PROFILE: CliParamSpec = { name: "profile", value: "<screen|color|mono>", description: "Print profile of the PDF on the desktop print path: screen (as in Obsidian), color (colors prepared for paper) or mono (black and white; paper is its former name). Without it the setting counts." };
 
 const outputName = (s: PaperizeSettings): string => OUTPUT_NAMES[s.outputMode] ?? cliStateText(String(s.outputMode));
 
@@ -25,7 +25,8 @@ export function paperizeCliState(app: PaperizeApp): Record<string, unknown> {
     output_destination: outputName(s),
     output_folder: cliStateText(String(s.customFolder)),
     filename_template: cliStateText(String(s.filenameTemplate)),
-    desktop_profile: cliStateText(String(s.desktopProfile)),
+    desktop_profile: cliStateText(String(s.printProfile)),
+    theme: cliStateText(String(s.theme) || "standard"),
     page_size: cliStateText(String(s.pageSize)),
     margin_mm: s.marginMm,
     page_numbers: s.pageNumbers,
@@ -51,10 +52,10 @@ interface Asked {
 }
 
 function profileOf(app: PaperizeApp, settings: PaperizeSettings, given: string | undefined): DesktopProfile {
-  if (given === undefined) return settings.desktopProfile;
-  if (given !== "paper" && given !== "screen") throw new CliActionError("usage", `profile "${given}" is not paper or screen`);
+  if (given === undefined) return settings.printProfile;
+  if (given !== "screen" && given !== "color" && given !== "mono" && given !== "paper") throw new CliActionError("usage", `profile "${given}" is not screen, color or mono`);
   if (!app.desktopPrintReady) throw new CliActionError("refused", "the desktop print path is not available, so profile= would have no effect", "Leave profile= out.");
-  return given;
+  return normalizeDesktopProfile(given);
 }
 
 /** Was Probelauf und Lauf vorab prüfen: die Notiz, das Profil und ob das Ziel ein Ort im Vault ist. */
@@ -116,10 +117,11 @@ async function runExport(app: PaperizeApp, call: CliCall): Promise<CliOutcome> {
         details: [
           ...(result.fellBack ? ["The desktop print path failed: written in the plain style, the profile had no effect."] : []),
           ...(result.simplified > 0 ? [`Simplified in the plain style: ${result.simplified} element(s).`] : []),
+          ...result.themeNotes.map((n) => themeNoteText(n, "en")),
         ],
         effect: result.replaced ? "changed" : "created",
         paths: [result.path],
-        data: { note: file.path, output_destination: outputName(settings), replaced: result.replaced, ...lookData(result.engine, profile), fell_back: result.fellBack, simplified: result.simplified },
+        data: { note: file.path, output_destination: outputName(settings), replaced: result.replaced, theme: cliStateText(result.theme), ...lookData(result.engine, profile), fell_back: result.fellBack, simplified: result.simplified },
       };
   }
 }

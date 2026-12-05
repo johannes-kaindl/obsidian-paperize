@@ -1,4 +1,4 @@
-/* Paperize — styles. Kopie der Kit-Konstante PAPERIZE_CSS (obsidian-kit 0.116.0, src/apps/paperize/css.ts); nicht hier ändern. */
+/* Paperize — styles. Kopie der Kit-Konstante PAPERIZE_CSS (obsidian-kit 0.132.0, src/apps/paperize/css.ts); nicht hier ändern. */
 
 /* Einklappbare Settings-Sektionen (Kit: COLLAPSIBLE_CSS). */
 .okit-collapsible-header {
@@ -22,3 +22,21 @@
 .okit-render-note-host { position: fixed; left: 0; top: 0; width: var(--okit-render-width, 800px); opacity: 0; pointer-events: none; z-index: -1; }
 /* Probe-Element für die Seitenfarben (Kit: NOTE_PDF_CSS). */
 .okit-note-pdf-probe { background-color: var(--background-primary); color: var(--text-muted); }
+/* Einstellungszeilen der Theme-Quelle (Kit: THEME_SETTINGS_CSS, STATUS_INDICATOR_CSS). */
+.okit-theme-setting, .okit-theme-css-setting { flex-wrap: wrap; }
+.okit-theme-setting > .setting-item-info { flex: 1 1 0; }
+.okit-theme-setting > .setting-item-control { flex: 0 1 auto; }
+.okit-theme-css-setting > .setting-item-control { flex: 1 1 100%; justify-content: flex-start; }
+.okit-theme-css-textarea { width: 100%; min-height: 8em; font-family: var(--font-monospace); }
+.okit-theme-warnings { flex: 1 1 100%; display: flex; flex-direction: column; gap: var(--size-4-1); margin-top: var(--size-4-1); }
+.okit-theme-warnings:empty { display: none; }
+.okit-theme-warning .okit-status-label { overflow-wrap: anywhere; }
+.okit-status { display: flex; gap: var(--size-2-2); align-items: center; font-size: var(--font-ui-small); color: var(--text-muted); }
+.okit-status-icon { display: inline-flex; align-items: center; }
+.okit-status-icon svg { width: 14px; height: 14px; }
+.okit-status.is-ok .okit-status-icon { color: var(--text-success); }
+.okit-status.is-error .okit-status-icon { color: var(--text-error); }
+.okit-status.is-warning .okit-status-icon { color: var(--text-warning); }
+.okit-status.is-checking .okit-status-icon svg { animation: okit-status-spin 1.2s linear infinite; }
+@keyframes okit-status-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .okit-status.is-checking .okit-status-icon svg { animation: none; } }

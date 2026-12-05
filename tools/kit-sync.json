@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.126.0"
+      "ref": "0.132.0"
     },
     "code-kit": {
-      "ref": "0.105.0"
+      "ref": "0.112.0"
     }
   },
   "targets": [
@@ -152,7 +152,18 @@
         "plugin-language",
         "note-pdf-export",
         "attachment-path",
-        "cli-actions"
+        "cli-actions",
+        "note-pdf-theme",
+        "obsidian-themes",
+        "plugin-api",
+        "shared-settings",
+        "status-indicator",
+        "theme-export",
+        "theme-probe",
+        "theme-scan",
+        "theme-settings",
+        "theme-source-store",
+        "watch-folder"
       ],
       "rewrite": [
         [
@@ -272,6 +283,43 @@
       "from": "src/testing",
       "modules": [
         "obsidian-mock"
+      ]
+    },
+    {
+      "dir": "src/vendor/kit",
+      "source": "obsidian-kit",
+      "from": "src/pure",
+      "modules": [
+        "shared-settings",
+        "folder-hide"
+      ],
+      "rewrite": [
+        [
+          "../vendor/code-kit/pure/",
+          "./"
+        ]
+      ]
+    },
+    {
+      "dir": "src/vendor/kit",
+      "source": "code-kit",
+      "from": "src/ts/pure",
+      "modules": [
+        "css-color",
+        "theme-paper",
+        "text-clip",
+        "css-rules",
+        "print-profile",
+        "safe-markdown",
+        "theme-css-check",
+        "theme-roles",
+        "theme-registry",
+        "theme-vars",
+        "debounce",
+        "folder-scope",
+        "num",
+        "settings_schema",
+        "regexp-escape"
       ]
     }
   ]
