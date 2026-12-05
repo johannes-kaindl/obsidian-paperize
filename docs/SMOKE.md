@@ -120,6 +120,8 @@ Gegenproben, je mit sha1 von `main.js` vor und nach dem Rückbau: Befehl `export
 
 Grenzen: M11 misst nur, wenn `visibilityState` nach dem Verstecken `hidden` ist. Die Fokus-Emulation der Brücke hielt das Fenster für Chromium sichtbar (Prozess `visible=false`, `visibilityState` `visible`, `hasFocus` true); der Treiber schaltet sie vor dem Verstecken ab (`releaseFokusEmulation`), sonst ist der Punkt „nichts gemessen“. M12 lief im Container mit Obsidian 1.15.0 (Electron 43, Chromium 150), weil für 1.15.1 kein arm64-AppImage veröffentlicht ist; nur der Arm Field Report dunkel, 16 grün, M11 übersprungen (kein Prozess zu verstecken). Nicht gemessen: Windows, Chromium unter 131, Pop-out-Fenster, ein Theme mit anderen Selektoren, eine CI-Schrift im Original.
 
+Seit 2026-12-05 versteckt der Treiber die Zweitinstanz per Electron `app.hide()` im Renderer und liest `isHidden()` zurück, statt über System Events: ohne die macOS-Berechtigung „Automation“ war M11 nicht messbar (-1743, früher -1712). Gemessen im Arm Field Report dunkel (Obsidian 1.15.1): 25 grün von 25, M11 `hidden`, dokumentierter Rückfall, 11 von 11 Markern. Der volle Lauf über alle Arme ist mit diesem Weg noch nicht gefahren; der volle Lauf davor (Stand `35a8cf6`, vor Release 0.8.0) hatte 62 grün, 2 übersprungen, 1 nicht gemessen (M11).
+
 Aufruf: `npm run smoke:print -- --port <Port>` unter `--exclusive focus`; für M12 `--container-setup --arm fr-dark`, danach Container nach `tools/obsidian-cdp/container/README.md` und `--container --arm fr-dark`.
 
 ### 2026-11-09 · Obsidian 1.15.1 (Zweitinstanz, Port 9395, `messlauf.sh`) · Vektor-Lauf 46/46 grün, D6 neu

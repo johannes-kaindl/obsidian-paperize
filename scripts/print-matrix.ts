@@ -28,7 +28,7 @@
  * Messgrößen (Spec § 9): M1 Marker im Text, M2 Schwelle des leeren PDFs, M3 Schriften eingebettet,
  * M4 Eckpixel der Seite, M5 Kontrast (Papier: Text; Bildschirm: Inline-Code), M6 Tintendeckung Papier,
  * M7 Seitenzahl „n/m“ auf Seite 2 (abschaltbar), M9 die drei Befehle erzeugen je ihr Profil,
- * M11 verdecktes Fenster (Prozess per System Events versteckt, `visibilityState` als Kontrolle).
+ * M11 verdecktes Fenster (Instanz per Electron `app.hide()` versteckt, `visibilityState` als Kontrolle).
  * M12 (Linux im Container): `--container-setup --arm <id>` baut Vault und Thema, danach startet der Aufrufer den Container
  * (`tools/obsidian-cdp/container/README.md`) und fährt `--container --arm <id> --port <Port>` gegen die laufende Instanz; M11 entfällt dort.
  * Nicht hier: M8 (gui-smoke I1/I2), M10 (Sichtvergleich durch die Session),
@@ -397,13 +397,17 @@ async function setzeEinstellung(cdp: Cdp, patch: Record<string, unknown>): Promi
   `);
 }
 
-function leseSichtbar(pid: number): string {
-  try { return execFileSync('osascript', ['-e', `tell application "System Events" to get visible of (first process whose unix id is ${pid})`], { encoding: 'utf8' }).trim(); } catch (e) { return `?(${(e as Error).message.slice(0, 60)})`; }
-}
-
-/** Prozess der Zweitinstanz per System Events verstecken (`visible`) oder zeigen; trifft nur diese PID, nie die reguläre Instanz. */
-function setzeSichtbar(pid: number, sichtbar: boolean): void {
-  execFileSync('osascript', ['-e', `tell application "System Events" to set visible of (first process whose unix id is ${pid}) to ${sichtbar}`]);
+/**
+ * Die Zweitinstanz verstecken (wie Cmd+H) und die Antwort zurücklesen. Der Weg läuft über Electron im Renderer der verbundenen
+ * Instanz, trifft also nur sie. Vorher über System Events: das braucht die macOS-Berechtigung „Automation“, die nicht jede
+ * Sitzung hat (-1743, 2026-12-05). Kein Wiederzeigen: M11 ist der letzte Punkt des Arms, die Instanz wird danach beendet.
+ */
+async function verstecke(cdp: Cdp): Promise<string> {
+  return cdp.evaluate<string>(`
+    const a = window.require("electron").remote.app;
+    a.hide();
+    return String(a.isHidden());
+  `);
 }
 
 async function erwarteterHintergrund(cdp: Cdp): Promise<[number, number, number]> {
@@ -600,28 +604,25 @@ async function fahreArm(arm: Arm, port: number, vaultDir: string, outDir: string
         record(`${arm.id} ${M9}`, alle, zeilen.join(' · '));
       } catch (e) { unmeasured(`${arm.id} ${M9}`, (e as Error).message); }
 
-      // M11 — Prozess versteckt. Kontrolle: `visibilityState` muss danach `hidden` sein, sonst ist der Arm ungültig (nichts gemessen).
-      const pid = inst?.child.pid;
-      if (container) skipped(`${arm.id} ${M11}`, 'Container: kein Prozess zu verstecken (Xvfb ohne Fenster-Manager)');
-      else if (pid === undefined) unmeasured(`${arm.id} ${M11}`, 'keine PID der Zweitinstanz');
+      // M11 — Instanz versteckt. Kontrolle: `visibilityState` muss danach `hidden` sein, sonst ist der Arm ungültig (nichts gemessen).
+      if (container) skipped(`${arm.id} ${M11}`, 'Container: kein Fenster zu verstecken (Xvfb ohne Fenster-Manager)');
       else {
-        let versteckt = false;
         try {
           let sicht = '?';
+          let versteckt = '?';
           const lauf = await exportiere(cdp, vaultDir, 'Muster.md', 'paper', konsole, {
             vorStart: async () => {
               // Die Fokus-Emulation von `requireVisible` hielt das Fenster für Chromium sichtbar und fokussiert (gemessen: Prozess
               // `visible=false`, aber `visibilityState` `visible`); M11 soll den echten Zustand messen.
               await releaseFokusEmulation(cdp!);
-              setzeSichtbar(pid, false);
-              versteckt = true;
+              versteckt = await verstecke(cdp!);
               // Bis zu 8 s auf `hidden` warten; bleibt es `visible`, ist der Arm ungültig (gemessen 2026-11-01: n=3 von 4 Armen wurden `hidden`).
               const ende = Date.now() + 8000;
               do {
                 await new Promise((r) => setTimeout(r, 500));
                 sicht = await cdp!.evaluate<string>('return document.visibilityState;');
               } while (sicht !== 'hidden' && Date.now() < ende);
-              console.log(`  M11-Kontrolle: visibilityState ${sicht}, hasFocus ${await cdp!.evaluate<string>('return String(document.hasFocus());')}, Prozess visible=${leseSichtbar(pid)}`);
+              console.log(`  M11-Kontrolle: visibilityState ${sicht}, hasFocus ${await cdp!.evaluate<string>('return String(document.hasFocus());')}, App versteckt=${versteckt}`);
             },
           });
           const befund = werteAus(lauf.pdf);
@@ -630,7 +631,6 @@ async function fahreArm(arm: Arm, port: number, vaultDir: string, outDir: string
           if (sicht !== 'hidden') unmeasured(`${arm.id} ${M11}`, `Kontrolle gescheitert: visibilityState „${sicht}“ nach dem Verstecken, der Arm war nicht verdeckt`);
           else record(`${arm.id} ${M11}`, fehlt.length === 0, `${sicht}; ${desktop ? 'Desktop-Druck' : 'RÜCKFALL (einfacher Stil)'}; ${befund.bytes} Bytes, ${lauf.dauerMs} ms, Marker ${MARKER.length - fehlt.length} von ${MARKER.length}; Notice „${lauf.notices}“`);
         } catch (e) { unmeasured(`${arm.id} ${M11}`, (e as Error).message); }
-        finally { if (versteckt) setzeSichtbar(pid, true); }
       }
     }
   } finally {
