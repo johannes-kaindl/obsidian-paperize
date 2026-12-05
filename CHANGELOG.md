@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.9.0] — 2026-12-05
+
 ### Added
 
 - **Theme source for the PDF:** a new setting **Theme** picks the look: *Standard* (as before), the active Obsidian theme, another installed theme, or a `.css` file from the new **Themes folder**. A note chooses its own with the property `pdf-theme` (or `theme`). A theme whose text would load something from outside only gives the values written literally in it, and a notice says so.
