@@ -1,7 +1,7 @@
 /**
  * Druck-Matrix — misst den Desktop-Druckweg (Chromium, `<webview>.printToPDF`) gegen ein
  * **laufendes** Obsidian: Field Report dunkel und hell, Obsidian-Standard dunkel, je Profil
- * Bildschirm und Papier. Der Prüfgegenstand ist das erzeugte PDF, ausgewertet am Host mit
+ * Schwarz-Weiß, Farbdruck und Bildschirm, dazu die Theme-Quelle (TQ1 bis TQ10) in den Armen fr-dark und std-dark. Der Prüfgegenstand ist das erzeugte PDF, ausgewertet am Host mit
  * Poppler (`pdftotext`, `pdffonts`, `pdfinfo`, `pdftoppm`). Der Vektor-Smoke (`gui-smoke.ts`)
  * liest `(…) Tj` im Klartext und kann Chromium-PDFs nicht lesen.
  *
@@ -36,7 +36,7 @@
  */
 
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+import { appendFileSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cwd } from 'node:process';
@@ -53,7 +53,7 @@ const REPO_ROOT = cwd();
 const FIXTURE_DIR = join(REPO_ROOT, 'fixtures/vault');
 const THEME_DIR = join(REPO_ROOT, '../obsidian-themes/field-report');
 
-type Profil = 'paper' | 'screen';
+type Profil = 'mono' | 'color' | 'screen';
 interface Arm { id: string; theme: string; modus: 'obsidian' | 'moonstone'; label: string }
 
 /** `obsidian` ist der dunkle, `moonstone` der helle Modus (appearance.json `theme`). */
@@ -62,7 +62,7 @@ const ARME: Arm[] = [
   { id: 'fr-light', theme: 'field-report', modus: 'moonstone', label: 'Field Report hell' },
   { id: 'std-dark', theme: '', modus: 'obsidian', label: 'Standard dunkel' },
 ];
-const PROFILE: Profil[] = ['paper', 'screen'];
+const PROFILE: Profil[] = ['mono', 'color', 'screen'];
 
 /** Marker der Musternotiz (`fixtures/vault/notes/Muster.md`), Groß-/Kleinschreibung egal (Themes setzen Versalien). */
 const MARKER = ['MARK-H1', 'MARK-H2', 'MARK-INFO', 'MARK-WARN', 'MARK-TIP', 'MARK-H2B', 'MARK-KNOTEN', 'MARK-H2C', 'MARK-ZELLE', 'MARK-H2D', 'mark_code'];
@@ -330,6 +330,21 @@ const KNOTEN_HELL_MIN = 150;
 const WEG = 'Weg: Desktop-Druck ohne Rückfall';
 const M2 = 'M2 Ein-Wort-Notiz über der Schwelle, kein Rückfall';
 const FEHLER = 'Mermaid-Fehler: PDF mit Fehlerkasten, kein Rückfall';
+const TQ = [
+  'TQ1 Theme-Datei, Bildschirm: ihre Seitenfarbe, das Stilblatt des aktiven Themes ist ersetzt',
+  'TQ2 Theme-Datei, Farbdruck: weißes Blatt, Text lesbar',
+  'TQ3 anderes installiertes Theme: sein Stilblatt druckt',
+  'TQ4 die Notiz wählt mit pdf-theme',
+  'TQ5 Theme-Datei, die nachladen würde: nur ihre wörtlichen Werte, ihr Text wirkt nicht, Meldung',
+  'TQ6 eigenes CSS wirkt im Desktop-PDF',
+  'TQ7 aktives Theme gewählt, Farbdruck: weißes Blatt',
+  'TQ8 Vektor-Weg: die Textfarbe des gewählten Themes',
+  'TQ9 Standard nach allem: wie zuvor, ohne Theme-Reste',
+  'TQ10 Druckdokument: ein anderes Theme gewählt, das Stilblatt des aktiven fehlt (mit Kontrolle und Gegenprobe)',
+] as const;
+/** Regel, die nur im Stilblatt des aktiven Themes der Arme mit Theme steht (an die Kopie im Staging-Vault gehängt). */
+const AKTIV_MARKE = '--pz-aktiv-marke';
+const mitTheme = (a: Arm): boolean => a.id === 'fr-dark' || a.id === 'std-dark';
 const GEGEN = 'G Gegenprobe: ohne contain-Rücksetzung kein Druck-PDF, Rückfall mit Notice';
 
 function sollListe(arme: Arm[], gegenprobe: boolean): string[] {
@@ -339,9 +354,10 @@ function sollListe(arme: Arm[], gegenprobe: boolean): string[] {
     out.push(`${a.id} Aufbau: Thema und Modus stehen`);
     for (const p of PROFILE) {
       out.push(punktName(a, p, WEG), punktName(a, p, M1), punktName(a, p, M3), punktName(a, p, M4), punktName(a, p, M5), punktName(a, p, P1), punktName(a, p, P2), punktName(a, p, P3), punktName(a, p, P4));
-      if (p === 'paper') out.push(punktName(a, p, M6));
+      if (p === 'mono') out.push(punktName(a, p, M6));
     }
   }
+  for (const a of arme) if (mitTheme(a)) out.push(...TQ.map((t) => `${a.id} ${t}`));
   if (arme[0]) out.push(`${arme[0].id} ${M2}`, `${arme[0].id} ${FEHLER}`, `${arme[0].id} ${M7}`, `${arme[0].id} ${M9}`, `${arme[0].id} ${M11}`);
   return out;
 }
@@ -430,6 +446,7 @@ function schreibeAppearance(vaultDir: string, arm: Arm): void {
     const ziel = join(vaultDir, '.obsidian/themes', arm.theme);
     mkdirSync(ziel, { recursive: true });
     for (const f of ['theme.css', 'manifest.json']) copyFileSync(join(THEME_DIR, f), join(ziel, f));
+    appendFileSync(join(ziel, 'theme.css'), `\n.pz-aktiv-marke { ${AKTIV_MARKE}: 1; }\n`);
   } else {
     rmSync(join(vaultDir, '.obsidian/themes'), { recursive: true, force: true });
   }
@@ -446,6 +463,150 @@ async function verbinde(port: number): Promise<Cdp> {
     await new Promise((r) => setTimeout(r, 1000));
   }
   throw new Error(`Kein Obsidian-Fenster auf Port ${port} nach 90 s ${letzter}`);
+}
+
+/* ------------------------------------------------------------ Theme-Quelle */
+
+const SEPIA_CSS = [
+  '.theme-light { --background-primary: #fdf6e3; --text-normal: #cc0000; --code-background: #eee8d5; }',
+  '.theme-dark { --background-primary: #102030; --text-normal: #e0e8f0; }',
+  'body { --font-text-theme: "Courier New"; }',
+].join('\n');
+/** Würde nachladen: die Regel, die H2-Überschriften verbirgt, darf nie wirken. */
+const LADEND_CSS = [
+  '@import url("https://example.invalid/fremd.css");',
+  '.theme-light { --background-primary: #fff0f0; }',
+  '.theme-dark { --background-primary: #302010; --text-normal: #f0e8e0; }',
+  '.markdown-rendered h2 { display: none !important; }',
+].join('\n');
+const INSTALLIERT_CSS = '.theme-light { --background-primary: #e8ffe8; }\n.theme-dark { --background-primary: #203010; --text-normal: #e8ffe8; }';
+const NICHT_GEFUNDEN = /style sheet of the active theme was not found/i;
+
+async function themeQuelle(cdp: Cdp, vaultDir: string, outDir: string, arm: Arm, konsole: string[], hintergrund: readonly number[], b: ReturnType<typeof createBilanz>): Promise<void> {
+  const { record, unmeasured } = b;
+  await cdp.evaluate(`
+    const a = app.vault.adapter;
+    const dir = app.vault.configDir + '/themes/Probe';
+    for (const d of ['pz-themes', app.vault.configDir + '/themes', dir]) if (!(await a.exists(d))) await a.mkdir(d);
+    await a.write('pz-themes/sepia.css', ${JSON.stringify(SEPIA_CSS)});
+    await a.write('pz-themes/ladend.css', ${JSON.stringify(LADEND_CSS)});
+    await a.write(dir + '/manifest.json', '{"name":"Probe","version":"1.0.0","minAppVersion":"1.0.0","author":"smoke"}');
+    await a.write(dir + '/theme.css', ${JSON.stringify(INSTALLIERT_CSS)});
+    if (!app.vault.getAbstractFileByPath('Muster-Sepia.md')) {
+      const src = await a.read('Muster.md');
+      await app.vault.create('Muster-Sepia.md', '---\\npdf-theme: sepia\\n---\\n' + src.replace(/^---\\n[\\s\\S]*?\\n---\\n/, ''));
+    }
+    return true;
+  `);
+  await new Promise((r) => setTimeout(r, 1500));
+  const lauf = async (name: string, patch: Record<string, unknown>, profil: Profil, notiz = 'Muster.md'): Promise<{ l: Lauf; befund: PdfBefund; pdf: string }> => {
+    await setzeEinstellung(cdp, { themesFolder: 'pz-themes', theme: '', customCss: '', printProfile: profil, ...patch });
+    const l = await exportiere(cdp, vaultDir, notiz, profil, konsole);
+    const pdf = join(outDir, `${arm.id}-${name}.pdf`);
+    copyFileSync(l.pdf, pdf);
+    return { l, befund: werteAus(pdf), pdf };
+  };
+  const ecke = (x: PdfBefund): string => (x.eckpixel ? `rgb(${x.eckpixel.join(', ')})` : '?');
+  const istEcke = (x: PdfBefund, soll: readonly number[]): boolean => !!x.eckpixel && nahe(x.eckpixel, soll, 6);
+  const desktop = (l: Lauf, x: PdfBefund): boolean => !FALLBACK_NOTICE.test(l.notices) && /skia|chrom/i.test(x.producer);
+  const schriften = (x: PdfBefund): string => x.schriften.map((f) => f.name.replace(/^[A-Z]{6}\+/, '')).join(', ');
+  const punkt = async (i: number, fn: () => Promise<[boolean, string]>): Promise<void> => {
+    const n = `${arm.id} ${TQ[i] as string}`;
+    try { const [ok, detail] = await fn(); record(n, ok, detail); } catch (e) { unmeasured(n, (e as Error).message); }
+  };
+
+  await punkt(0, async () => {
+    const { l, befund } = await lauf('tq1-datei-screen', { theme: 'sepia' }, 'screen');
+    const ersetzt = !l.konsole.some((z) => NICHT_GEFUNDEN.test(z));
+    const courier = /courier/i.test(schriften(befund));
+    return [desktop(l, befund) && istEcke(befund, [16, 32, 48]) && ersetzt && courier && fehlendeMarker(befund.text).length === 0,
+      `Ecke ${ecke(befund)} (Soll rgb(16, 32, 48)), aktives Stilblatt ${ersetzt ? 'ersetzt' : 'NICHT gefunden'}, Schriften ${schriften(befund)}, fehlende Marker ${fehlendeMarker(befund.text).join(',') || 'keine'}, Notice „${l.notices}“`];
+  });
+  await punkt(1, async () => {
+    const { l, befund, pdf } = await lauf('tq2-datei-farbe', { theme: 'sepia' }, 'color');
+    const k = messeKontrast(pdf, 'Füllstoff');
+    return [desktop(l, befund) && istEcke(befund, [255, 255, 255]) && !!k && k.ratio >= KONTRAST_PAPIER,
+      `Ecke ${ecke(befund)}, Fließtext ${k ? `${k.ratio.toFixed(1)}:1 rgb(${k.fg.join(', ')})` : '?'}`];
+  });
+  await punkt(2, async () => {
+    const { l, befund } = await lauf('tq3-installiert', { theme: 'obsidian:Probe' }, 'screen');
+    return [desktop(l, befund) && istEcke(befund, [32, 48, 16]) && !l.konsole.some((z) => NICHT_GEFUNDEN.test(z)), `Ecke ${ecke(befund)} (Soll rgb(32, 48, 16)), Schriften ${schriften(befund)}, Notice „${l.notices}“`];
+  });
+  await punkt(3, async () => {
+    const { l, befund } = await lauf('tq4-notiz', {}, 'screen', 'Muster-Sepia.md');
+    return [desktop(l, befund) && istEcke(befund, [16, 32, 48]), `Ecke ${ecke(befund)}, Notice „${l.notices}“`];
+  });
+  await punkt(4, async () => {
+    const { l, befund } = await lauf('tq5-ladend', { theme: 'ladend' }, 'screen');
+    const fehlt = fehlendeMarker(befund.text);
+    return [desktop(l, befund) && istEcke(befund, [48, 32, 16]) && fehlt.length === 0 && /load files from outside/i.test(l.notices),
+      `Ecke ${ecke(befund)} (wörtlicher Wert rgb(48, 32, 16)), fehlende Marker ${fehlt.join(',') || 'keine'} (die Regel des Textes verbärge H2), Notice „${l.notices}“`];
+  });
+  await punkt(5, async () => {
+    const { l, befund } = await lauf('tq6-css', { customCss: '.markdown-rendered h2 { display: none !important; }' }, 'mono');
+    const fehlt = fehlendeMarker(befund.text);
+    return [desktop(l, befund) && fehlt.includes('MARK-H2B') && !fehlt.includes('MARK-H1'), `fehlende Marker ${fehlt.join(',') || 'keine'} (Soll: die H2)`];
+  });
+  await punkt(6, async () => {
+    const { l, befund } = await lauf('tq7-aktiv', { theme: 'obsidian' }, 'color');
+    return [desktop(l, befund) && istEcke(befund, [255, 255, 255]) && fehlendeMarker(befund.text).length === 0, `Ecke ${ecke(befund)}, Schriften ${schriften(befund)}, Notice „${l.notices}“`];
+  });
+  await punkt(7, async () => {
+    await cdp.evaluate(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]; window.__pzPrint = p.desktopPrint; p.desktopPrint = null; return true;`);
+    try {
+      const { befund, pdf } = await lauf('tq8-vektor', { theme: 'sepia' }, 'screen');
+      const k = messeKontrastIrgendwo(pdf, 'Füllstoff');
+      return [!!k && (k.fg[0] ?? 0) > 150 && (k.fg[1] ?? 255) < 80, `Producer „${befund.producer}“, Textfarbe ${k ? `rgb(${k.fg.join(', ')})` : '?'} (Soll rot wie rgb(204, 0, 0))`];
+    } finally {
+      await cdp.evaluate(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]; p.desktopPrint = window.__pzPrint; return true;`);
+    }
+  });
+  await punkt(8, async () => {
+    const { l, befund } = await lauf('tq9-standard', {}, 'screen');
+    return [desktop(l, befund) && istEcke(befund, hintergrund) && !/courier new/i.test(schriften(befund)), `Ecke ${ecke(befund)}, erwartet rgb(${hintergrund.join(', ')}), Schriften ${schriften(befund)}`];
+  });
+  // TQ10 — das Dokument, das an den Druck geht, wird an der Naht `desktopPrint` mitgelesen (der Druck selbst läuft unverändert).
+  if (!arm.theme) b.skipped(`${arm.id} ${TQ[9]}`, 'dieser Arm hat kein installiertes aktives Theme, es gibt kein Stilblatt zu ersetzen');
+  else await punkt(9, async () => {
+    await cdp.evaluate(`
+      const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+      window.__pzPrintOrig = p.desktopPrint;
+      p.desktopPrint = (d, html, o) => { window.__pzHtml = html; return window.__pzPrintOrig(d, html, o); };
+      return true;
+    `);
+    const dokument = async (name: string, patch: Record<string, unknown>): Promise<{ marke: boolean; gewaehlt: boolean; zeichen: number; nichtGefunden: boolean }> => {
+      await cdp.evaluate('window.__pzHtml = ""; return true;');
+      const { l } = await lauf(name, patch, 'screen');
+      const d = await cdp.evaluate<{ marke: boolean; gewaehlt: boolean; zeichen: number }>(`
+        const h = window.__pzHtml || '';
+        return { marke: h.includes(${JSON.stringify(AKTIV_MARKE)}), gewaehlt: h.includes('#102030') || h.includes('rgb(16, 32, 48)'), zeichen: h.length };
+      `);
+      return { ...d, nichtGefunden: l.konsole.some((z) => NICHT_GEFUNDEN.test(z)) };
+    };
+    try {
+      const kontrolle = await dokument('tq10-standard', {});
+      const anderes = await dokument('tq10-anderes', { theme: 'sepia' });
+      const verstellt = await cdp.evaluate<boolean>(`
+        const s = [...document.querySelectorAll('style')].find((e) => (e.textContent || '').includes(${JSON.stringify(AKTIV_MARKE)}));
+        if (!s) return false;
+        window.__pzStyle = [s, s.textContent];
+        s.textContent = s.textContent + '\\n.pz-gegenprobe {}';
+        return true;
+      `);
+      const gegen = await dokument('tq10-gegenprobe', { theme: 'sepia' });
+      const zeile = (n: string, d: typeof kontrolle): string => `${n}: Marke ${d.marke ? 'da' : 'fehlt'}, gewähltes Theme ${d.gewaehlt ? 'da' : 'fehlt'}, Warnung „not found“ ${d.nichtGefunden ? 'ja' : 'nein'}, ${d.zeichen} Zeichen`;
+      return [kontrolle.marke && !kontrolle.gewaehlt && !anderes.marke && anderes.gewaehlt && !anderes.nichtGefunden && anderes.zeichen > 0 && verstellt && gegen.marke && gegen.nichtGefunden,
+        `${zeile('Kontrolle Standard', kontrolle)} · ${zeile('anderes Theme', anderes)} · ${zeile('Gegenprobe (Stilblatt verstellt)', gegen)}`];
+    } finally {
+      await cdp.evaluate(`
+        const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}];
+        if (window.__pzPrintOrig) p.desktopPrint = window.__pzPrintOrig;
+        if (window.__pzStyle) { window.__pzStyle[0].textContent = window.__pzStyle[1]; window.__pzStyle = null; }
+        return true;
+      `);
+    }
+  });
+  await setzeEinstellung(cdp, { themesFolder: '', theme: '', customCss: '', printProfile: 'mono' });
 }
 
 /* ------------------------------------------------------------------- Lauf */
@@ -467,7 +628,7 @@ async function fahreArm(arm: Arm, port: number, vaultDir: string, outDir: string
   try {
     cdp = await verbinde(port);
     const konsole: string[] = [];
-    await cdp.mitschnitt((zeile) => { if (/Paperize|desktop print|PrintToPdf/i.test(zeile)) konsole.push(zeile); });
+    await cdp.mitschnitt((zeile) => { if (/Paperize|desktop print|PrintToPdf|note-pdf-export/i.test(zeile)) konsole.push(zeile); });
     await requireVisible(cdp);
     requireEigenerBuild(join(vaultDir, '.obsidian/plugins', PLUGIN_ID, 'main.js'), join(REPO_ROOT, 'main.js'), (m) => console.log(`WARNUNG: ${m}`));
     const klar = await bereiteInstanzVor(cdp, { pluginIds: [PLUGIN_ID], nurVault: REPO_NAME, sprache: 'en' });
@@ -490,7 +651,7 @@ async function fahreArm(arm: Arm, port: number, vaultDir: string, outDir: string
     console.log(`  erwarteter Seitenhintergrund: rgb(${hintergrund.join(', ')})`);
 
     if (nurGegenprobe) {
-      const lauf = await exportiere(cdp, vaultDir, 'Muster.md', 'paper', konsole);
+      const lauf = await exportiere(cdp, vaultDir, 'Muster.md', 'mono', konsole);
       const befund = werteAus(lauf.pdf);
       const rueckfall = FALLBACK_NOTICE.test(lauf.notices);
       const druck = /skia|chrom/i.test(befund.producer);
@@ -511,7 +672,7 @@ async function fahreArm(arm: Arm, port: number, vaultDir: string, outDir: string
         const namen = befund.schriften.map((s) => `${s.name}${s.emb ? '' : ' (nicht eingebettet)'}`);
         const themeSchrift = arm.theme ? befund.schriften.some((s) => /serif|mono|special|typewriter/i.test(s.name)) : true;
         record(punktName(arm, profil, M3), befund.schriften.length > 0 && befund.schriften.every((s) => s.emb) && themeSchrift, namen.join(', ') || 'keine Schriften');
-        const soll: readonly number[] = profil === 'paper' ? [255, 255, 255] : hintergrund;
+        const soll: readonly number[] = profil === 'screen' ? hintergrund : [255, 255, 255];
         const ist = befund.eckpixel;
         record(punktName(arm, profil, M4), !!ist && nahe(ist, soll, 6), `Ecke ${ist ? `rgb(${ist.join(', ')})` : '?'}, erwartet rgb(${soll.join(', ')})`);
         {
@@ -519,7 +680,8 @@ async function fahreArm(arm: Arm, port: number, vaultDir: string, outDir: string
           const text = messeKontrast(ziel, 'Füllstoff');
           const f = (k: ReturnType<typeof messeKontrast>): string => (k ? `${k.ratio.toFixed(1)}:1 (Text rgb(${k.fg.join(', ')}) auf rgb(${k.bg.join(', ')}))` : 'Wort nicht gefunden');
           const detail = `Inline-Code ${f(code)}; Fließtext ${f(text)}`;
-          if (profil === 'paper') record(punktName(arm, profil, M5), !!code && !!text && Math.min(code.ratio, text.ratio) >= KONTRAST_PAPIER, `${detail} (Grenze ${KONTRAST_PAPIER}:1)`);
+          if (profil === 'mono') record(punktName(arm, profil, M5), !!code && !!text && Math.min(code.ratio, text.ratio) >= KONTRAST_PAPIER, `${detail} (Grenze ${KONTRAST_PAPIER}:1)`);
+          else if (profil === 'color') record(punktName(arm, profil, M5), !!code && !!text && text.ratio >= KONTRAST_PAPIER && code.ratio >= KONTRAST_CODE, `${detail} (Grenzen Fließtext ${KONTRAST_PAPIER}:1, Inline-Code ${KONTRAST_CODE}:1)`);
           else record(punktName(arm, profil, M5), !!code && code.ratio >= KONTRAST_CODE, `${detail} (Grenze Inline-Code ${KONTRAST_CODE}:1)`);
         }
         {
@@ -530,11 +692,11 @@ async function fahreArm(arm: Arm, port: number, vaultDir: string, outDir: string
           const offen = messeKaestchen(ziel, 'offene');
           const fertig = messeKaestchen(ziel, 'erledigte');
           record(punktName(arm, profil, P2), !!offen && !!fertig && (profil === 'screen' || offen.tinte > 0) && fertig.tinte > offen.tinte,
-            offen && fertig ? `Tinte neben dem Wort: offen ${offen.tinte} Pixel, erledigt ${fertig.tinte} Pixel (erledigt muss mehr tragen als offen; Papier: der offene Rahmen muss selbst sichtbar sein)` : 'Aufgabenzeile nicht gefunden');
+            offen && fertig ? `Tinte neben dem Wort: offen ${offen.tinte} Pixel, erledigt ${fertig.tinte} Pixel (erledigt muss mehr tragen als offen; Druckprofile: der offene Rahmen muss selbst sichtbar sein)` : 'Aufgabenzeile nicht gefunden');
           const n = messeKontrastIrgendwo(ziel, 'MARK-KNOTEN');
           const lumBg = n ? luminanz(n.bg[0] ?? 0, n.bg[1] ?? 0, n.bg[2] ?? 0) : 0;
           record(punktName(arm, profil, P3), !!n && n.ratio >= KONTRAST_CALLOUT && (profil === 'screen' || lumBg >= KNOTEN_HELL_MIN),
-            n ? `Knotentext ${n.ratio.toFixed(1)}:1 (Text rgb(${n.fg.join(', ')}) auf Füllung rgb(${n.bg.join(', ')}), Füllung Luminanz ${lumBg.toFixed(0)}${profil === 'paper' ? `, Grenze ${KNOTEN_HELL_MIN}` : ''})` : 'Wort „MARK-KNOTEN“ nicht gefunden');
+            n ? `Knotentext ${n.ratio.toFixed(1)}:1 (Text rgb(${n.fg.join(', ')}) auf Füllung rgb(${n.bg.join(', ')}), Füllung Luminanz ${lumBg.toFixed(0)}${profil !== 'screen' ? `, Grenze ${KNOTEN_HELL_MIN}` : ''})` : 'Wort „MARK-KNOTEN“ nicht gefunden');
         }
         {
           const r = messeRahmen(ziel);
@@ -542,24 +704,26 @@ async function fahreArm(arm: Arm, port: number, vaultDir: string, outDir: string
           else record(punktName(arm, profil, P4), !!r && r.rechts >= r.links,
             r ? `Rahmenspalten (200 dpi) am Rand der Info-Box: links ${r.links}, rechts ${r.rechts}` : 'Info-Box nicht gefunden');
         }
-        if (profil === 'paper') {
+        if (profil === 'mono') {
           record(punktName(arm, profil, M6), befund.tinte !== null && befund.tinte <= INK_MAX_PAPER, `Tintendeckung ${befund.tinte === null ? '?' : (befund.tinte * 100).toFixed(1)} % (Grenze ${INK_MAX_PAPER * 100} %)`);
         } else {
-          console.log(`  Bildschirm: Tintendeckung ${befund.tinte === null ? '?' : (befund.tinte * 100).toFixed(1)} % (nur zur Kenntnis)`);
+          console.log(`  ${profil}: Tintendeckung ${befund.tinte === null ? '?' : (befund.tinte * 100).toFixed(1)} % (nur zur Kenntnis)`);
         }
       } catch (e) {
-        for (const m of [WEG, M1, M3, M4, M5, P1, P2, P3, P4, ...(profil === 'paper' ? [M6] : [])]) unmeasured(punktName(arm, profil, m), (e as Error).message);
+        for (const m of [WEG, M1, M3, M4, M5, P1, P2, P3, P4, ...(profil === 'mono' ? [M6] : [])]) unmeasured(punktName(arm, profil, m), (e as Error).message);
       }
     }
 
+    if (mitTheme(arm)) await themeQuelle(cdp, vaultDir, outDir, arm, konsole, hintergrund, b);
+
     if (erster) {
       try {
-        const lauf = await exportiere(cdp, vaultDir, 'Ein-Wort.md', 'paper', konsole);
+        const lauf = await exportiere(cdp, vaultDir, 'Ein-Wort.md', 'mono', konsole);
         const befund = werteAus(lauf.pdf);
         record(`${arm.id} ${M2}`, befund.bytes > EMPTY_PDF_MAX_BYTES && !FALLBACK_NOTICE.test(lauf.notices) && /skia|chrom/i.test(befund.producer), `${befund.bytes} Bytes (Schwelle ${EMPTY_PDF_MAX_BYTES}), Producer „${befund.producer}“, Text „${befund.text.trim()}“, Notice „${lauf.notices}“`);
       } catch (e) { unmeasured(`${arm.id} ${M2}`, (e as Error).message); }
       try {
-        const lauf = await exportiere(cdp, vaultDir, 'Mermaid-Fehler.md', 'paper', konsole);
+        const lauf = await exportiere(cdp, vaultDir, 'Mermaid-Fehler.md', 'mono', konsole);
         copyFileSync(lauf.pdf, join(outDir, `${arm.id}-mermaid-fehler.pdf`));
         const befund = werteAus(lauf.pdf);
         const text = befund.text;
@@ -571,36 +735,36 @@ async function fahreArm(arm: Arm, port: number, vaultDir: string, outDir: string
       // M7 — Seitenzahl „n/m“ auf Seite 2, und abschaltbar (die Abschaltung ist die Gegenprobe der Messung).
       try {
         await setzeEinstellung(cdp, { pageNumbers: true });
-        const an = await exportiere(cdp, vaultDir, 'Muster.md', 'paper', konsole);
+        const an = await exportiere(cdp, vaultDir, 'Muster.md', 'mono', konsole);
         const textAn = seitenText(an.pdf, 2);
         await setzeEinstellung(cdp, { pageNumbers: false });
-        const aus = await exportiere(cdp, vaultDir, 'Muster.md', 'paper', konsole);
+        const aus = await exportiere(cdp, vaultDir, 'Muster.md', 'mono', konsole);
         const textAus = seitenText(aus.pdf, 2);
         await setzeEinstellung(cdp, { pageNumbers: true });
         const zahl = /(?:^|\s)2\s*\/\s*\d+(?:\s|$)/;
         record(`${arm.id} ${M7}`, zahl.test(textAn) && !zahl.test(textAus), `an: „${(zahl.exec(textAn)?.[0] ?? 'keine').trim()}“, aus: „${(zahl.exec(textAus)?.[0] ?? 'keine').trim()}“`);
       } catch (e) { unmeasured(`${arm.id} ${M7}`, (e as Error).message); }
 
-      // M9 — jeder Befehl erzeugt sein Profil; `export-pdf` folgt der Einstellung. Erkennung am Eckpixel (Papier weiß, Bildschirm dunkel).
+      // M9 — jeder Befehl erzeugt sein Profil; `export-pdf` folgt der Einstellung. Erkennung am Eckpixel (Druckprofil weiß, Bildschirm dunkel).
       try {
         const faelle: { befehl: string; einstellung: Profil; erwartet: Profil }[] = [
-          { befehl: 'export-pdf', einstellung: 'paper', erwartet: 'paper' },
+          { befehl: 'export-pdf', einstellung: 'mono', erwartet: 'mono' },
           { befehl: 'export-pdf', einstellung: 'screen', erwartet: 'screen' },
-          { befehl: 'export-pdf-screen', einstellung: 'paper', erwartet: 'screen' },
-          { befehl: 'export-pdf-paper', einstellung: 'screen', erwartet: 'paper' },
+          { befehl: 'export-pdf-screen', einstellung: 'mono', erwartet: 'screen' },
+          { befehl: 'export-pdf-paper', einstellung: 'screen', erwartet: 'mono' },
         ];
         const zeilen: string[] = [];
         let alle = true;
         for (const f of faelle) {
-          await setzeEinstellung(cdp, { desktopProfile: f.einstellung });
+          await setzeEinstellung(cdp, { printProfile: f.einstellung });
           const lauf = await exportiere(cdp, vaultDir, 'Muster.md', f.erwartet, konsole, { befehl: `${PLUGIN_ID}:${f.befehl}` });
           const ecke = werteAus(lauf.pdf).eckpixel;
-          const soll: readonly number[] = f.erwartet === 'paper' ? [255, 255, 255] : hintergrund;
+          const soll: readonly number[] = f.erwartet === 'screen' ? hintergrund : [255, 255, 255];
           const ok = !!ecke && nahe(ecke, soll, 6) && !FALLBACK_NOTICE.test(lauf.notices);
           alle = alle && ok;
           zeilen.push(`${f.befehl} (Einstellung ${f.einstellung}) → ${ok ? f.erwartet : `FALSCH, Ecke ${ecke ? `rgb(${ecke.join(', ')})` : '?'}`}`);
         }
-        await setzeEinstellung(cdp, { desktopProfile: 'paper' });
+        await setzeEinstellung(cdp, { printProfile: 'mono' });
         record(`${arm.id} ${M9}`, alle, zeilen.join(' · '));
       } catch (e) { unmeasured(`${arm.id} ${M9}`, (e as Error).message); }
 
@@ -610,7 +774,7 @@ async function fahreArm(arm: Arm, port: number, vaultDir: string, outDir: string
         try {
           let sicht = '?';
           let versteckt = '?';
-          const lauf = await exportiere(cdp, vaultDir, 'Muster.md', 'paper', konsole, {
+          const lauf = await exportiere(cdp, vaultDir, 'Muster.md', 'mono', konsole, {
             vorStart: async () => {
               // Die Fokus-Emulation von `requireVisible` hielt das Fenster für Chromium sichtbar und fokussiert (gemessen: Prozess
               // `visible=false`, aber `visibilityState` `visible`); M11 soll den echten Zustand messen.

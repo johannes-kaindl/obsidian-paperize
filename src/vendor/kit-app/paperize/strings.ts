@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/paperize/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/paperize/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). Aus obsidian-paperize@0.6.2 `src/i18n/strings.ts` gehoben (Welle 40, Umzugs-Pilot).
 // Schlüssel-Namensräume: cmd.* · notice.* · confirm.* · file.* · pdf.placeholder.* · settings.*. EN und DE MÜSSEN dieselben Schlüssel tragen (Test `tests/apps/paperize/strings.test.ts`).
 // Entfallen gegenüber dem Träger, mit Grund: die vier `settings.help.*` (die Hilfe-Zeile nimmt die Kit-Texte, `helpSettingDefinitionFor`), `notice.exporting` und `notice.exportCancel` (der Fortschritts-Hinweis des Kits trägt
@@ -7,12 +7,14 @@ export const PAPERIZE_STRINGS_EN: Record<string, string> = {
   // commands / ribbon
   "cmd.export": "Export active note as PDF",
   "cmd.exportScreen": "Export active note as PDF (as in Obsidian)",
-  "cmd.exportPaper": "Export active note as PDF (paper)",
+  "cmd.exportPaper": "Export active note as PDF (black and white)",
   "notice.oldShell": "Page numbers and footers need a newer Obsidian installation.",
-  "settings.desktopProfile.name": "Look on desktop",
-  "settings.desktopProfile.desc": "Paper saves ink and is independent of the theme's colours. As in Obsidian keeps the theme, including a dark background.",
-  "settings.desktopProfile.paper": "Paper (saves ink)",
-  "settings.desktopProfile.screen": "As in Obsidian",
+  "theme.builtin": "Standard (as Obsidian shows it)",
+  "settings.theme.desc": "The look of the PDF. A note can override it with the property {keys}. Standard prints what Obsidian shows. Another theme or theme file replaces the style sheet of the active theme for the PDF.",
+  "settings.theme.descMobile": "The look of the PDF. A note can override it with the property {keys}. A chosen theme gives its colors to the PDF, the fonts stay the standard PDF fonts. Only the active Obsidian theme is read completely; other themes and theme files give only the values written literally in them.",
+  "settings.print.desc": "How colors are prepared for paper. Black and white is the former “paper” look; pictures and diagrams keep their colors. Without a desktop print (iPhone, iPad, plain style) it applies to a chosen theme only.",
+  "settings.css.desc": "It applies to the PDF printed on the desktop only.",
+  "notice.themeSkipped": "Theme “{0}” would load files from outside, so only the values written literally in it were used.",
   "settings.vectorOnly.hint": "Applies on iPhone and iPad and to the plain style.",
 
   // notices
@@ -93,12 +95,14 @@ export const PAPERIZE_STRINGS_DE: Record<string, string> = {
   // commands / ribbon
   "cmd.export": "Aktive Notiz als PDF exportieren",
   "cmd.exportScreen": "Aktive Notiz als PDF exportieren (wie in Obsidian)",
-  "cmd.exportPaper": "Aktive Notiz als PDF exportieren (Papier)",
+  "cmd.exportPaper": "Aktive Notiz als PDF exportieren (Schwarz-Weiß)",
   "notice.oldShell": "Seitenzahlen und Fußzeile brauchen eine neuere Obsidian-Installation.",
-  "settings.desktopProfile.name": "Aussehen am Desktop",
-  "settings.desktopProfile.desc": "Papier spart Tinte und hängt nicht von den Farben des Themes ab. Wie in Obsidian übernimmt das Theme, auch einen dunklen Hintergrund.",
-  "settings.desktopProfile.paper": "Papier (spart Tinte)",
-  "settings.desktopProfile.screen": "Wie in Obsidian",
+  "theme.builtin": "Standard (wie Obsidian es zeigt)",
+  "settings.theme.desc": "Das Aussehen des PDF. Eine Notiz kann es mit der Eigenschaft {keys} überschreiben. Standard druckt, was Obsidian zeigt. Ein anderes Theme oder eine Theme-Datei ersetzt für das PDF das Stilblatt des aktiven Themes.",
+  "settings.theme.descMobile": "Das Aussehen des PDF. Eine Notiz kann es mit der Eigenschaft {keys} überschreiben. Ein gewähltes Theme gibt dem PDF seine Farben, die Schriften bleiben die Standardschriften des PDF. Vollständig gelesen wird nur das aktive Obsidian-Theme; andere Themes und Theme-Dateien liefern nur die Werte, die wörtlich darin stehen.",
+  "settings.print.desc": "Wie die Farben für Papier aufbereitet werden. Schwarz-Weiß ist das frühere Aussehen „Papier“; Bilder und Zeichnungen behalten ihre Farben. Ohne Desktop-Druck (iPhone, iPad, einfacher Stil) gilt es nur für ein gewähltes Theme.",
+  "settings.css.desc": "Es gilt nur für das am Desktop gedruckte PDF.",
+  "notice.themeSkipped": "Theme „{0}“ würde Dateien von außen laden, deshalb galten nur die wörtlich darin stehenden Werte.",
   "settings.vectorOnly.hint": "Gilt am iPhone und iPad sowie im einfachen Stil.",
 
   // notices

@@ -70,7 +70,7 @@ const PUNKTE = [
   'A1 Plugin geladen',
   'A2 Export-Befehl registriert',
   'A3 Ribbon-Knopf vorhanden',
-  'A4 Drei Export-Befehle am Desktop: Einstellung, wie in Obsidian, Papier',
+  'A4 Drei Export-Befehle am Desktop: Einstellung, wie in Obsidian, Schwarz-Weiß',
   'B1 PDF entsteht neben der Notiz',
   'B2 Datei ist ein PDF',
   'B3 Notice nennt den gespeicherten Pfad',
@@ -107,7 +107,7 @@ const PUNKTE = [
   'F4 der Tab ist in fünf Sektionen gegliedert',
   'F5 der gezeichnete Tab führt so viele Zeilen wie die Definitionen',
   'F6 die Hilfe-Zeile steht als erste Zeile oben im Settings-Tab',
-  'F7 die Zeile «Look on desktop» (desktopProfile) steht in den Definitionen, mit den Optionen Papier und Bildschirm und dem Standard Papier',
+  'F7 die Theme-Quelle steht in den Definitionen: Theme, Themen-Ordner, Druckprofil (screen/color/mono, Standard mono) und eigenes CSS',
   'H1 Teilen: Fremddatei im Export-Ordner löst die Rückfrage aus, „Keep them“ lässt sie liegen',
   'H2 Teilen: „Delete them“ löscht die Fremddatei, eigene Reste verschwinden in beiden Fällen',
   'H3 Teilen: ohne Fremddatei keine Rückfrage, die Datei geht an die Standard-App (Stub)',
@@ -315,9 +315,9 @@ async function pruefeGrundlage(cdp: Cdp, v: VaultInfo, hinweis: string): Promise
   const namen = await cdp.evaluate<(string | null)[]>(`
     return ${JSON.stringify(ids)}.map((id) => { const c = app.commands.commands[${JSON.stringify(PLUGIN_ID + ':')} + id]; return c ? c.name : null; });
   `);
-  const erwartet = ['Export active note as PDF', 'Export active note as PDF (as in Obsidian)', 'Export active note as PDF (paper)'];
+  const erwartet = ['Export active note as PDF', 'Export active note as PDF (as in Obsidian)', 'Export active note as PDF (black and white)'];
   record(
-    'A4 Drei Export-Befehle am Desktop: Einstellung, wie in Obsidian, Papier',
+    'A4 Drei Export-Befehle am Desktop: Einstellung, wie in Obsidian, Schwarz-Weiß',
     namen.every((n, i) => n !== null && n.endsWith(erwartet[i] ?? '#')),
     ids.map((id, i) => `${id}: ${namen[i] ?? 'FEHLT'}`).join(' · '),
   );
@@ -746,7 +746,7 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
   // Der native Pfad ab 1.13: der Host fragt die Definitionen selbst ab und nimmt die Zeilen
   // in die Settings-SUCHE auf. Der Obsidian-Mock kann das nicht prüfen (`Setting` ist dort
   // eine leere Klasse) — deshalb steht der Punkt hier.
-  const defs = await cdp.evaluate<{ gruppen: number; items: number; keys: string[]; slider: string[]; profil: { typ: string; optionen: string[] } | null; profilStandard: string } | null>(`
+  const defs = await cdp.evaluate<{ gruppen: number; items: number; keys: string[]; slider: string[]; profilStandard: string; namen: string[] } | null>(`
     const tabs = app.setting.pluginTabs || [];
     const tab = tabs.find((t) => t.id === ${JSON.stringify(PLUGIN_ID)});
     if (!tab || typeof tab.getSettingDefinitions !== "function") return null;
@@ -759,8 +759,8 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
       items: items.length,
       keys: gruppen.map((g) => g.heading || g.key || "?"),
       slider: items.filter((i) => i.control && i.control.type === "slider").map((i) => i.name || "?"),
-      profil: (() => { const z = items.find((i) => i.control && i.control.key === "desktopProfile"); return z ? { typ: z.control.type, optionen: Object.keys(z.control.options || {}) } : null; })(),
-      profilStandard: String(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.desktopProfile),
+      profilStandard: String(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.printProfile),
+      namen: items.map((i) => String(i.name || "")),
     };
   `);
 
@@ -769,22 +769,13 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
     unmeasured('F1 getSettingDefinitions liefert die fünf Sektionen', grund);
     unmeasured('F2 alle Einstellungen sind über die Definitionen erreichbar', grund);
     unmeasured('F3 begrenzte Zahlenwerte sind Slider, keine Textfelder', grund);
-    unmeasured('F7 die Zeile «Look on desktop» (desktopProfile) steht in den Definitionen, mit den Optionen Papier und Bildschirm und dem Standard Papier', grund);
   } else {
     record('F1 getSettingDefinitions liefert die fünf Sektionen', defs.gruppen === 5, `${defs.gruppen} Gruppe(n): ${defs.keys.join(' · ')}`);
-    record('F2 alle Einstellungen sind über die Definitionen erreichbar', defs.items === 20, `${defs.items} Einträge (Soll genau 20; die Settings-Suche findet genau diese)`);
+    record('F2 alle Einstellungen sind über die Definitionen erreichbar', defs.items === 23, `${defs.items} Einträge (Soll genau 23; die Settings-Suche findet genau diese)`);
     // Begrenzte Zahlenwerte gehören in einen Slider: ein Textfeld mit if-Guard verwirft eine
     // Eingabe außerhalb der Grenzen STILL — nichts gespeichert, nichts gemeldet, das Feld
     // zeigt weiter den getippten Wert. Die Anzeige lügt.
     record('F3 begrenzte Zahlenwerte sind Slider, keine Textfelder', defs.slider.length >= 5, `${defs.slider.length} Slider: ${defs.slider.join(' · ')}`);
-    // F7 — die Zeile selbst (nicht ihre Wirkung: die misst M9 der Druck-Matrix). Gegenprobe: ohne die Zeile in `groups()`
-    // bleibt `profil` null, ohne die Option `screen` fehlt sie in der Liste, mit anderem Standard stimmt `profilStandard` nicht.
-    const optionen = defs.profil ? [...defs.profil.optionen].sort().join(',') : '';
-    record(
-      'F7 die Zeile «Look on desktop» (desktopProfile) steht in den Definitionen, mit den Optionen Papier und Bildschirm und dem Standard Papier',
-      defs.profil !== null && defs.profil.typ === 'dropdown' && optionen === 'paper,screen' && defs.profilStandard === 'paper',
-      defs.profil ? `${defs.profil.typ} · Optionen ${optionen} · Standard ${defs.profilStandard}` : 'keine Zeile mit control.key desktopProfile',
-    );
   }
 
   // Der gezeichnete Tab: ab Floor 1.15.1 zeichnet allein der Host aus `getSettingDefinitions()` (kein `display()`).
@@ -797,7 +788,7 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
   // (das Modal stand im Hauptfenster, nur der Selektor traf die Kit-Klasse nicht). Ein
   // Werkzeug, dessen Fehlschlag die falsche Ursache nennt, blockiert die Fehlersuche aktiv.
   const tabDom = await cdp.evaluate<{
-    container: string; version: string; headings: number; zeilen: number; titel: string[]; erste: string | null; knopf: string | null; bug: string | null;
+    container: string; version: string; headings: number; zeilen: number; titel: string[]; erste: string | null; knopf: string | null; bug: string | null; profilOptionen: string;
   }>(`
     app.setting.open();
     app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
@@ -822,12 +813,14 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
         // .setting-item, und ein Vergleich mit der Definitionszahl ginge sonst um 5 daneben.
         zeilen: container.querySelectorAll(".setting-item:not(.setting-item-heading)").length,
         erste: container.querySelector(".setting-item")?.querySelector(".setting-item-name")?.textContent?.trim() ?? null,
+        // Die Druckprofil-Zeile der Theme-Quelle ist eine render-Zeile: ihre Optionen stehen nur im gezeichneten Dropdown.
+        profilOptionen: (() => { const z = [...container.querySelectorAll(".setting-item")].find((i) => i.querySelector(".setting-item-name")?.textContent?.trim() === "Print profile"); const sel = z?.querySelector("select"); return sel ? [...sel.options].map((o) => o.value).join(",") + " gewählt " + sel.value : ""; })(),
         knopf: container.querySelector(".setting-item")?.querySelector("button")?.textContent?.trim() ?? null,
         bug: container.querySelector(".setting-item")?.querySelector(".extra-setting-button")?.getAttribute("aria-label") ?? null,
         titel: headings.map((s) => ((s.querySelector(".setting-item-name") ?? s).textContent ?? "?").trim()),
       };
     }
-    return { container: "", version, headings: 0, zeilen: 0, titel: [], erste: null, knopf: null, bug: null };
+    return { container: "", version, headings: 0, zeilen: 0, titel: [], erste: null, knopf: null, bug: null, profilOptionen: "" };
   `);
 
   if (!tabDom.container) {
@@ -835,6 +828,7 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
     unmeasured('F4 der Tab ist in fünf Sektionen gegliedert', grund);
     unmeasured('F5 der gezeichnete Tab führt so viele Zeilen wie die Definitionen', grund);
     unmeasured('F6 die Hilfe-Zeile steht als erste Zeile oben im Settings-Tab', grund);
+    unmeasured('F7 die Theme-Quelle steht in den Definitionen: Theme, Themen-Ordner, Druckprofil (screen/color/mono, Standard mono) und eigenes CSS', grund);
   } else {
     record(
       'F4 der Tab ist in fünf Sektionen gegliedert',
@@ -854,6 +848,14 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
       'F6 die Hilfe-Zeile steht als erste Zeile oben im Settings-Tab',
       (tabDom.erste === 'Help' || tabDom.erste === 'Hilfe') && !!tabDom.knopf && !!tabDom.bug,
       `erste Zeile „${tabDom.erste}“, Knopf „${tabDom.knopf}“, bug-Tooltip „${tabDom.bug}“`,
+    );
+    // F7 — die Zeilen selbst (ihre Wirkung messen M9 und TQ1 bis TQ10 der Druck-Matrix).
+    const fehlend = ['Theme', 'Themes folder', 'Print profile', 'Custom CSS'].filter((n) => !defs?.namen.includes(n));
+    if (defs === null) unmeasured('F7 die Theme-Quelle steht in den Definitionen: Theme, Themen-Ordner, Druckprofil (screen/color/mono, Standard mono) und eigenes CSS', 'Definitionen nicht lesbar');
+    else record(
+      'F7 die Theme-Quelle steht in den Definitionen: Theme, Themen-Ordner, Druckprofil (screen/color/mono, Standard mono) und eigenes CSS',
+      fehlend.length === 0 && defs.profilStandard === 'mono' && tabDom.profilOptionen === 'screen,color,mono gewählt mono',
+      `fehlende Zeilen ${fehlend.join(', ') || 'keine'} · Standard ${defs.profilStandard} · Dropdown „${tabDom.profilOptionen}“`,
     );
   }
 

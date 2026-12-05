@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/paperize/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/paperize/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize als App im Kit (Welle 40, Umzugs-Pilot obsidian-paperize): der Einstieg `mountPaperize(plugin)`. Das Plugin trägt nur noch Manifest, `main.ts` (`extends Plugin`, ruft `mountPaperize`), `styles.css` (Kopie von
 // `PAPERIZE_CSS`) und Doku; alles andere liegt hier und wird per `tools/kit-sync` nach `src/vendor/kit-app/paperize/` vendort. Kein Export über das Haupt-Barrel (eine App gehört einem Plugin).
 //

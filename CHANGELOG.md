@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- **Theme source for the PDF:** a new setting **Theme** picks the look: *Standard* (as before), the active Obsidian theme, another installed theme, or a `.css` file from the new **Themes folder**. A note chooses its own with the property `pdf-theme` (or `theme`). A theme whose text would load something from outside only gives the values written literally in it, and a notice says so.
+- **Print profile** *Print in color, saving ink* (white page, the theme's light colours prepared for paper).
+- **Custom CSS** for the PDF printed on the desktop.
+- At the command line, `paperize:status` and the answer of `paperize:export` name the theme.
+
+### Changed
+
+- **The setting “Look on desktop” is now “Print profile”** with *Like on screen*, *Print in color, saving ink* and *Print in black and white*. A saved *Paper* becomes *Print in black and white*, which gives the same PDF; the default stays that look.
+- The command **Export active note as PDF (paper)** is now **… (black and white)**; its id is unchanged. At the command line, `profile=screen|color|mono`; `profile=paper` is still accepted and means `mono`.
+- The print profile now also applies to a chosen theme in the PDF for iPhone, iPad and the plain style. With *Standard* that PDF is unchanged.
+- Shared library update (obsidian-kit 0.131.0 plus theme source, code-kit 0.109.0).
+
 ## [0.8.0] — 2026-12-05
 
 ### Added

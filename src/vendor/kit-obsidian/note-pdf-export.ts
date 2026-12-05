@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/obsidian/note-pdf-export.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/obsidian/note-pdf-export.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Notiz als PDF, Verdrahtung mit Obsidian (Welle 40, Umzugs-Pilot obsidian-paperize; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/export-desktop.ts` und `main.ts` `renderVector`, `decodeImage`).
 //
 // Zwei Wege, ein Ergebnis in Bytes; Ablauf, Ausgabeziel, Fortschritt und Texte gehören dem Verbraucher:
@@ -28,8 +28,9 @@ import { renderPdf } from "../kit/pdf";
 import type { Block } from "../kit/pdf/ir";
 import {
   NOTE_PDF_BREAK_CLASS, buildMetadataEntries, desktopExtraCss, leadingH1, printBackgroundFor, profileBodyClass, renderWidthPx, settingsToLayoutOptions,
-  type DesktopPageSettings, type DesktopProfile, type NotePdfSettings, type PageColors,
+  type DesktopPageSettings, type DesktopProfile, type DesktopThemeLayer, type NotePdfSettings, type PageColors,
 } from "../kit/pdf/note-export-core";
+import type { LayoutOptions } from "../kit/pdf/options";
 import { realClock } from "./clock";
 import { inlineImages } from "./inline-images";
 import { loadExternalLinkIcon } from "./external-link-icon";
@@ -55,6 +56,26 @@ export type NotePdfCheckpoint = () => Promise<void>;
 export type NotePdfWarn = (message: string, detail?: unknown) => void;
 const consoleWarn: NotePdfWarn = (message, detail) => { console.warn(message, detail); };
 
+/** Ein gewähltes Theme für den Desktop-Druck (gebaut von `note-pdf-theme`). */
+export interface DesktopNotePdfTheme extends DesktopThemeLayer {
+  /** Text des aktiven Obsidian-Themes: sein Stilblatt fällt aus dem gesammelten CSS, weil ein anderes Theme gewählt ist. */
+  dropActiveCss?: string;
+  /** CSS des gewählten Themes; steht hinter dem gesammelten, vor dem Seiten-CSS. */
+  css?: string;
+  /** Seitenfarben statt der im Fenster gelesenen. */
+  pageColors?: PageColors;
+}
+
+const sheetSource = (text: string): string => text.replace(/\r\n?/g, "\n").trim();
+
+/** Die Stilblätter des Dokuments ohne das, dessen `<style>`-Text genau `css` ist; `dropped` zählt, wie viele wegfielen. */
+export function styleSheetsWithout(doc: Document, css: string): { styleSheets: CSSStyleSheet[]; dropped: number } {
+  const all = Array.from(doc.styleSheets);
+  const wanted = sheetSource(css);
+  const styleSheets = all.filter((sheet) => sheetSource(sheet.ownerNode?.textContent ?? "") !== wanted);
+  return { styleSheets, dropped: all.length - styleSheets.length };
+}
+
 export interface DesktopNotePdfInput {
   app: App;
   file: TFile;
@@ -67,6 +88,7 @@ export interface DesktopNotePdfInput {
   checkpoint: NotePdfCheckpoint;
   print: typeof printHtmlToPdf;
   warn?: NotePdfWarn;
+  theme?: DesktopNotePdfTheme;
 }
 
 export function desktopPageSettings(s: NotePdfSettings, title: string, dateStr: string): DesktopPageSettings {
@@ -166,15 +188,23 @@ export async function renderDesktopNotePdf(input: DesktopNotePdfInput): Promise<
       markPageBreaks(host, settings.pageBreakMarker);
       // Der Gast hat kein app://-Origin: Bilder gehen als data:-URL hinein (Kit-Baustein `inlineImages`, 15 s je Bild), was scheitert, bleibt stehen.
       await inlineImages(host, { timeoutMs: NOTE_PDF_IMAGE_TIMEOUT_MS, onFail: (src, e) => { warn(`note-pdf-export: image not inlined ${src}`, e); } });
-      const colors = probeColors(host);
-      const { css } = await collectDocumentCss(activeDocument, { inlineUrl: inlineFontUrl });
+      const theme = input.theme ?? {};
+      const colors = theme.pageColors ?? probeColors(host);
+      let source: Parameters<typeof collectDocumentCss>[0] = activeDocument;
+      if (theme.dropActiveCss) {
+        const without = styleSheetsWithout(activeDocument, theme.dropActiveCss);
+        if (without.dropped === 0) warn("note-pdf-export: the style sheet of the active theme was not found; the chosen theme is laid over it");
+        source = without;
+      }
+      const collected = await collectDocumentCss(source, { inlineUrl: inlineFontUrl });
+      const css = theme.css ? `${collected.css}\n${theme.css}` : collected.css;
       const linkIcon = await loadExternalLinkIcon({ timeoutMs: NOTE_PDF_IMAGE_TIMEOUT_MS });
       await checkpoint();
 
       const marginBoxes = supportsPageMarginBoxes(activeWindow.navigator.userAgent);
       const html = buildPrintDocument({
         css,
-        extraCss: desktopExtraCss(profile, page, colors, marginBoxes, linkIcon),
+        extraCss: desktopExtraCss(profile, page, colors, marginBoxes, linkIcon, theme),
         htmlClass: activeDocument.documentElement.className,
         bodyClass: profileBodyClass(profile, activeDocument.body.className),
         bodyStyle: activeDocument.body.getAttribute("style") ?? "",
@@ -201,6 +231,8 @@ export interface VectorNotePdfInput {
   /** Die Platzhalter stehen IM PDF und folgen der Oberflächensprache; die Engine hat kein i18n, also reicht der Verbraucher die Texte durch. */
   placeholders: PdfPlaceholders;
   warn?: NotePdfWarn;
+  /** Farben eines gewählten Themes (gebaut von `note-pdf-theme`). */
+  theme?: { colors?: Partial<LayoutOptions["colors"]>; calloutColors?: Record<string, string> };
 }
 
 /** Marke für herausgezogene Codeblöcke (kein Text, den eine Notiz trägt). */
@@ -267,6 +299,8 @@ export async function renderVectorNotePdf(input: VectorNotePdfInput): Promise<{ 
   const totalUnsupported = unsupportedCount + resolved.unsupportedAdded;
   // Trägt die Notiz ihren Titel schon als eigene H1, wird er oben NICHT noch einmal gedruckt.
   const options = settingsToLayoutOptions(settings, title, dateStr, leadingH1(body) !== null);
+  if (input.theme?.colors) options.colors = { ...options.colors, ...input.theme.colors };
+  if (input.theme?.calloutColors) options.callout = { colors: input.theme.calloutColors };
 
   // Frontmatter als saubere Metadaten-Liste oben (nach dem Titel).
   const blocks: Block[] = resolved.blocks;

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.126.0, src/apps/paperize/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/paperize/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — Settings-Tab (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/settings.ts`, Teil Tab). Deklarativ: `getSettingDefinitions()` ist die ganze Seite, Obsidian (Floor 1.15.1) zeichnet sie selbst;
 // ein `display()` und der Nachzeichner der klassischen Setting-API sind entfallen (samt einklappbaren Sektionen, die es nur dort gab). Wer eine Einstellung hinzufügt, ergänzt `groups()`. Die Hilfe-Zeile ist die Kit-Zeile (`helpSettingDefinitionFor`).
 import { App, Platform, Plugin, PluginSettingTab } from "obsidian";
@@ -6,7 +6,11 @@ import type { SettingControl, SettingDefinitionGroup, SettingDefinitionItem, Set
 import { getLang, t } from "../../../kit/i18n";
 import { refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
 import { helpSettingDefinitionFor } from "../../../kit-obsidian/help-setting";
-import { DEFAULT_FILENAME_TEMPLATE } from "../../../kit/pdf/note-export-core";
+import { DEFAULT_FILENAME_TEMPLATE, normalizeDesktopProfile } from "../../../kit/pdf/note-export-core";
+import { resolveThemeSettingStrings, themeSettingDefinitions } from "../../../kit-obsidian/theme-settings";
+import { exportThemeSettingStrings } from "../../../kit-obsidian/theme-export";
+import type { ThemeSourceStore } from "../../../kit-obsidian/theme-source-store";
+import { PDF_THEME_FRONTMATTER, pdfThemeStore } from "./theme";
 import { SECTIONS, type PaperizeSettings } from "../core/settings";
 
 /** GitHub-Repo-Name, nicht die Plugin-ID (`paperize`). */
@@ -24,8 +28,32 @@ function helpDefinition() {
 type PaperizeGroup = SettingDefinitionGroup & { key: string };
 
 export class PaperizeSettingTab extends PluginSettingTab {
+  private store: ThemeSourceStore | null = null;
+
   constructor(app: App, plugin: Plugin, private host: PaperizeSettingsHost) {
     super(app, plugin);
+  }
+
+  /** Theme, Themen-Ordner, Druckprofil und eigenes CSS (die Zeilen der Theme-Quelle). */
+  private themeRows(): SettingGroupItem[] {
+    const s = this.host.settings;
+    this.store ??= pdfThemeStore(this.app, () => this.host.settings);
+    const field = (key: "theme" | "themesFolder" | "customCss") => ({
+      value: () => this.host.settings[key],
+      onChange: async (v: string) => { this.host.settings[key] = v; await this.host.saveSettings(); },
+    });
+    const lang = getLang() === "de" ? "de" : "en";
+    return themeSettingDefinitions({
+      app: this.app, store: this.store, ownKey: PDF_THEME_FRONTMATTER,
+      theme: field("theme"), folder: field("themesFolder"), customCss: field("customCss"),
+      print: { value: () => s.printProfile, onChange: async (v) => { this.host.settings.printProfile = normalizeDesktopProfile(v); await this.host.saveSettings(); } },
+      strings: {
+        ...exportThemeSettingStrings(lang),
+        themeDesc: t(Platform.isDesktopApp ? "settings.theme.desc" : "settings.theme.descMobile"),
+        printDesc: t("settings.print.desc"),
+        cssDesc: `${resolveThemeSettingStrings(exportThemeSettingStrings(lang)).cssDesc} ${t("settings.css.desc")}`,
+      },
+    });
   }
 
   getSettingDefinitions(): SettingDefinitionItem[] {
@@ -64,14 +92,7 @@ export class PaperizeSettingTab extends PluginSettingTab {
 
     return [
       group('output', [
-        // Nur am Desktop: weggelassen statt ausgeblendet.
-        ...(Platform.isDesktopApp
-          ? [{ name: t('settings.desktopProfile.name'), desc: t('settings.desktopProfile.desc'),
-              control: { type: 'dropdown', key: 'desktopProfile', options: {
-                paper: t('settings.desktopProfile.paper'),
-                screen: t('settings.desktopProfile.screen'),
-              } } }]
-          : []),
+        ...this.themeRows(),
         { name: t('settings.output.name'), control: { type: 'dropdown', key: 'outputMode', options: {
           nextToNote: t('settings.output.nextToNote'),
           attachmentFolder: t('settings.output.attachmentFolder'),

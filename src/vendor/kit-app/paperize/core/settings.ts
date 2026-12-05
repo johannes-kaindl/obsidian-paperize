@@ -1,11 +1,20 @@
-// vendored from obsidian-kit@0.126.0, src/apps/paperize/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.131.0, src/apps/paperize/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — Einstellungen, reiner Teil (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/settings.ts`: Typ, Vorgaben, Sektionen).
 // Die Einstellungen, die der Export liest, trägt `NotePdfSettings` (Kit-Modul `note-export-core`); hier kommen das Ausgabeziel, das Dateischema und der Auf-/Zu-Zustand der Sektionen dazu.
-import { DEFAULT_FILENAME_TEMPLATE, type NotePdfSettings } from "../../../kit/pdf/note-export-core";
+import { DEFAULT_FILENAME_TEMPLATE, normalizeDesktopProfile, type DesktopProfile, type NotePdfSettings } from "../../../kit/pdf/note-export-core";
+import { mergeSettings } from "../../../kit/settings";
 
 export type OutputMode = "nextToNote" | "attachmentFolder" | "customFolder" | "share";
 
 export interface PaperizeSettings extends NotePdfSettings {
+  /** Druckprofil (Runde C); löst `desktopProfile` ab, `paper` wurde `mono`. */
+  printProfile: DesktopProfile;
+  /** Schlüssel des Themes; `""` ist der eingebaute Weg. */
+  theme: string;
+  /** Eigener Themen-Ordner; der gemeinsame Wert des Settings Assistant geht vor. */
+  themesFolder: string;
+  /** Eigenes CSS des Desktop-PDF. */
+  customCss: string;
   outputMode: OutputMode;
   customFolder: string;
   /** Gespeicherte PDF danach mit der Standard-App öffnen (nicht im Modus share). */
@@ -17,7 +26,10 @@ export interface PaperizeSettings extends NotePdfSettings {
 }
 
 export const DEFAULT_SETTINGS: PaperizeSettings = {
-  desktopProfile: "paper",
+  printProfile: "mono",
+  theme: "",
+  themesFolder: "",
+  customCss: "",
   fontChoice: "sans",
   baseSizePt: 10.5,
   lineHeight: 1.45,
@@ -56,3 +68,13 @@ export const SECTIONS: SectionDef[] = [
   { key: "content", titleKey: "settings.section.content", defaultCollapsed: true },
   { key: "pagination", titleKey: "settings.section.pagination", defaultCollapsed: true },
 ];
+
+/** Die gespeicherten Daten als Einstellungen. `mergeSettings` statt Spread: `{ ...DEFAULT_SETTINGS }` teilte die `uiCollapsed`-Referenz mit den Vorgaben, ein Zuklappen würde sie mutieren.
+ *  Das frühere `desktopProfile` (bis 0.7.x) wird zum Druckprofil (`paper` → `mono`, dasselbe PDF) und verschwindet beim nächsten Speichern. */
+export function readPaperizeSettings(stored: unknown): PaperizeSettings {
+  const out = mergeSettings(DEFAULT_SETTINGS, stored) as PaperizeSettings & { desktopProfile?: unknown };
+  const raw = (typeof stored === "object" && stored !== null ? stored : {}) as { printProfile?: unknown; desktopProfile?: unknown };
+  out.printProfile = normalizeDesktopProfile(raw.printProfile ?? raw.desktopProfile);
+  delete out.desktopProfile;
+  return out;
+}
