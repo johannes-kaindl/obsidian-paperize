@@ -60,7 +60,7 @@ export function buildPdfPlaceholders(): PdfPlaceholders {
 
 /** Der Satz zu einem Befund; `skipped` steht in den Texten des Plugins, alles andere ist der gemeinsame Wortlaut der Theme-Quelle. */
 export function themeNoteText(note: ThemeNote, lang: "en" | "de"): string {
-  if (note.kind === "skipped") return (lang === "de" ? PAPERIZE_STRINGS_DE : PAPERIZE_STRINGS_EN)["notice.themeSkipped"].replace("{0}", () => note.label);
+  if (note.kind === "skipped") return ((lang === "de" ? PAPERIZE_STRINGS_DE : PAPERIZE_STRINGS_EN)["notice.themeSkipped"] ?? "{0}").replace("{0}", () => note.label);
   return exportThemeProblemText(lang === "de" ? EXPORT_THEME_STRINGS_DE : EXPORT_THEME_STRINGS_EN, note);
 }
 
