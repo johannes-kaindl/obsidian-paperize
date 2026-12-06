@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.10.0] — 2026-12-06
+
 ### Changed
 
 - **Settings page:** the settings open as one overview with sections and a short value per row. The output destination is the row shared with the other exporters, the file name pattern has a live preview, and the print size and the font moved into the Appearance sub-page; Typography keeps the line height and the image width. No stored value changes.
