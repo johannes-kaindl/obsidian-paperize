@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.132.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — der Ablauf (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/main.ts` und `output.ts`): aktive Notiz lesen, Ziel auflösen, bei Bedarf fragen, Fortschritt zeigen, rendern (Desktop-Druck oder Vektor),
 // schreiben. Die Wege selbst sind das Kit-Modul `note-pdf-export`; hier steht, was Paperize darüber legt.
 //
@@ -27,11 +27,20 @@ import { renderDesktopNotePdf, renderVectorNotePdf } from "../../../kit-obsidian
 import { notePdfTheme } from "../../../kit-obsidian/note-pdf-theme";
 import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, exportThemeProblemText, type ExportTheme, type ExportThemeProblem } from "../../../kit-obsidian/theme-export";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
-import { readPaperizeSettings, type PaperizeSettings } from "../core/settings";
+import { DEFAULT_PRINT_SIZE_PT, readPaperizeSettings, type PaperizeSettings } from "../core/settings";
+import { normalizePrintSize } from "../../../kit-obsidian/theme-settings";
+import type { NotePdfSettings } from "../../../kit/pdf/note-export-core";
+import type { OutputTarget } from "../../../kit-obsidian/output-destination-setting";
+import { paperizeOutputTarget } from "./output-target";
 import { readPdfTheme } from "./theme";
 import { PDF_EXTENSION, asksBeforeReplace, outputRequest } from "../core/output";
 import { PAPERIZE_STRINGS_DE, PAPERIZE_STRINGS_EN } from "../strings";
 import type { PaperizeSettingsHost } from "./settings-tab";
+
+/** Die Einstellungen, wie die Engines sie lesen: ohne eigene Druckgröße (`baseSizePt` ist `null`) gilt die Größe der Engine. Alles andere unverändert. */
+export function exportSettings(s: PaperizeSettings): PaperizeSettings & NotePdfSettings {
+  return { ...s, baseSizePt: normalizePrintSize(s.baseSizePt) ?? DEFAULT_PRINT_SIZE_PT };
+}
 
 /** Der Ordner, in den der Teilen-Modus schreibt (direkt im Vault-Stamm, vor jedem Export geleert). */
 export const PAPERIZE_SHARE_DIR = ".paperize-export";
@@ -164,6 +173,7 @@ export class PaperizeApp implements PaperizeSettingsHost {
     if (this.exporting) return { status: "busy" };
     this.exporting = true;
     const s = options.settings ?? this.settings;
+    const out = this.outputTarget(s);
     let progress: ExportProgress | null = null;
     let writing = false;
     try {
@@ -172,9 +182,9 @@ export class PaperizeApp implements PaperizeSettingsHost {
       const { body, title } = note;
       const { date: dateStr, time: timeStr } = nowParts();
 
-      const target = await this.resolveTarget(file, s, dateStr, timeStr, await this.attachmentPathFor(file, s, dateStr, timeStr));
+      const target = await this.resolveTarget(file, s, out, dateStr, timeStr, await this.attachmentPathFor(file, s, out, dateStr, timeStr));
       // Standard-Schema {title}: der Name ändert sich nie, ein zweiter Export ersetzt die Datei — erst fragen, bevor irgendetwas gerendert wird.
-      if (options.confirmReplace && target.exists && target.path !== null && asksBeforeReplace(s.outputMode, s.filenameTemplate) && !(await options.confirmReplace(target.path))) {
+      if (options.confirmReplace && target.exists && target.path !== null && asksBeforeReplace(out.destination, s.filenameTemplate) && !(await options.confirmReplace(target.path))) {
         return { status: "cancelled" };
       }
 
@@ -182,13 +192,14 @@ export class PaperizeApp implements PaperizeSettingsHost {
       const checkpoint = (): Promise<void> => progress!.checkpoint();
       const theme = await readPdfTheme(this.app, s, this.app.metadataCache.getFileCache(file)?.frontmatter ?? {});
       const look = await notePdfTheme(this.app, theme, options.profile);
+      const engineSettings = exportSettings(s);
       let bytes: Uint8Array | null = null;
       let totalUnsupported = 0;
       let fellBack = false;
       if (this.desktopPrint && isDesktopPrintAvailable()) {
         this.noticeOldShell(s);
         try {
-          bytes = await renderDesktopNotePdf({ app: this.app, file, body, title, profile: options.profile, settings: s, dateStr, checkpoint, print: this.desktopPrint, theme: look.desktop });
+          bytes = await renderDesktopNotePdf({ app: this.app, file, body, title, profile: options.profile, settings: engineSettings, dateStr, checkpoint, print: this.desktopPrint, theme: look.desktop });
         } catch (e) {
           if (isExportCancelled(e) || (e instanceof PrintToPdfError && e.kind === "aborted")) throw e;
           console.warn("Paperize: desktop print path failed, using the plain style", e);
@@ -198,7 +209,7 @@ export class PaperizeApp implements PaperizeSettingsHost {
       }
       const engine: ExportEngine = bytes ? "theme" : "plain";
       if (!bytes) {
-        const vector = await renderVectorNotePdf({ app: this.app, file, body, title, settings: s, dateStr, checkpoint, placeholders: buildPdfPlaceholders(), theme: look.vector });
+        const vector = await renderVectorNotePdf({ app: this.app, file, body, title, settings: engineSettings, dateStr, checkpoint, placeholders: buildPdfPlaceholders(), theme: look.vector });
         bytes = vector.bytes;
         totalUnsupported = vector.unsupported;
       }
@@ -223,11 +234,12 @@ export class PaperizeApp implements PaperizeSettingsHost {
   /** Der Probelauf von `exportNote`: wohin er schriebe und ob dort schon eine Datei liegt. Rendert nicht, schreibt nicht, legt keinen Ordner an. Wirft, wenn die Notiz nicht lesbar ist. */
   async planExport(file: TFile, s: PaperizeSettings = this.settings): Promise<ExportPreview> {
     if (await this.readNote(file) === null) return { status: "empty" };
-    if (s.outputMode === "share") return { status: "shared" };
+    const out = this.outputTarget(s);
+    if (out.destination === "share") return { status: "shared" };
     const { date: dateStr, time: timeStr } = nowParts();
-    const attachmentPath = await this.attachmentPathPeek(file, s, dateStr, timeStr);
+    const attachmentPath = await this.attachmentPathPeek(file, s, out, dateStr, timeStr);
     if (attachmentPath === null) return { status: "unknown-path" };
-    const { path, exists } = await this.resolveTarget(file, s, dateStr, timeStr, attachmentPath);
+    const { path, exists } = await this.resolveTarget(file, s, out, dateStr, timeStr, attachmentPath);
     return path === null ? { status: "shared" } : { status: "planned", path, replaces: exists };
   }
 
@@ -239,9 +251,9 @@ export class PaperizeApp implements PaperizeSettingsHost {
   }
 
   /** Die Optionen für das Kit und, ohne etwas zu schreiben, der Pfad, den es wählen wird (`null` im Modus `share`). `attachmentPath` zählt nur im Modus Anhangordner. */
-  private async resolveTarget(file: TFile, s: PaperizeSettings, dateStr: string, timeStr: string, attachmentPath: string): Promise<{ request: ReturnType<typeof outputRequest>; path: string | null; exists: boolean }> {
+  private async resolveTarget(file: TFile, s: PaperizeSettings, out: OutputTarget, dateStr: string, timeStr: string, attachmentPath: string): Promise<{ request: ReturnType<typeof outputRequest>; path: string | null; exists: boolean }> {
     const noteDir = file.parent ? file.parent.path : "";
-    const request = outputRequest(s.outputMode, s.filenameTemplate, this.nameValues(file, dateStr, timeStr), { noteDir: noteDir === "/" ? "" : noteDir, customFolder: s.customFolder, attachmentPath }, t("file.fallbackName"));
+    const request = outputRequest(out.destination, s.filenameTemplate, this.nameValues(file, dateStr, timeStr), { noteDir: noteDir === "/" ? "" : noteDir, customFolder: out.folder, attachmentPath }, t("file.fallbackName"));
     const { path, exists } = await resolveExportPath(this.app, request);
     return { request, path, exists };
   }
@@ -253,6 +265,11 @@ export class PaperizeApp implements PaperizeSettingsHost {
   /** Der Dateiname eines Anhangs. {version} ist in diesem Modus wirkungslos (Obsidian löst Kollisionen selbst auf) — daher version: 1, kein Zirkel. */
   private attachmentName(file: TFile, s: PaperizeSettings, dateStr: string, timeStr: string): string {
     return `${buildFilename(s.filenameTemplate, { ...this.nameValues(file, dateStr, timeStr), version: 1 }, t("file.fallbackName"))}${PDF_EXTENSION}`;
+  }
+
+  /** Das geltende Ausgabeziel zu `s` (Vorgabe: die lebenden Einstellungen): gemeinsamer Wert vor eigenem, alte Namen gelesen. */
+  outputTarget(s: PaperizeSettings = this.settings): OutputTarget {
+    return paperizeOutputTarget(this.app, s);
   }
 
   /** Fragt vor dem Ersetzen einer vorhandenen PDF. `true` = ersetzen. */
@@ -275,7 +292,7 @@ export class PaperizeApp implements PaperizeSettingsHost {
     });
     if (!result.ok) {
       // `shareExport` hat seine Fehlermeldung schon gezeigt; für den Vault-Weg meldet der Aufrufer.
-      if (s.outputMode === "share") return null;
+      if (request.destination === "share") return null;
       throw new Error(result.message);
     }
     if (result.destination === "share") return null;
@@ -295,8 +312,8 @@ export class PaperizeApp implements PaperizeSettingsHost {
   }
 
   /** Der Pfad, den Obsidian für den Anhang wählt (`""` in anderen Modi). Obsidian legt dabei den Anhangordner an, wenn er fehlt: nur für den Lauf, der schreiben will. */
-  private async attachmentPathFor(file: TFile, s: PaperizeSettings, dateStr: string, timeStr: string): Promise<string> {
-    if (s.outputMode !== "attachmentFolder") return "";
+  private async attachmentPathFor(file: TFile, s: PaperizeSettings, out: OutputTarget, dateStr: string, timeStr: string): Promise<string> {
+    if (out.destination !== "attachmentFolder") return "";
     // `getAvailablePathForAttachment` gibt es zur Laufzeit, nicht in den öffentlichen Typings.
     const fm = this.app.fileManager as FileManagerExt;
     const name = this.attachmentName(file, s, dateStr, timeStr);
@@ -305,8 +322,8 @@ export class PaperizeApp implements PaperizeSettingsHost {
   }
 
   /** Derselbe Pfad für den Probelauf, ohne den Ordner anzulegen; `null`, wenn er sich so nicht sagen lässt. */
-  private async attachmentPathPeek(file: TFile, s: PaperizeSettings, dateStr: string, timeStr: string): Promise<string | null> {
-    if (s.outputMode !== "attachmentFolder") return "";
+  private async attachmentPathPeek(file: TFile, s: PaperizeSettings, out: OutputTarget, dateStr: string, timeStr: string): Promise<string | null> {
+    if (out.destination !== "attachmentFolder") return "";
     const name = this.attachmentName(file, s, dateStr, timeStr);
     if (typeof (this.app.fileManager as FileManagerExt).getAvailablePathForAttachment !== "function") return this.besidePath(file, name);
     return peekAttachmentPath(this.app, name, file.path);

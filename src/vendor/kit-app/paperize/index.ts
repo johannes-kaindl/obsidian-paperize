@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.132.0, src/apps/paperize/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/paperize/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize als App im Kit (Welle 40, Umzugs-Pilot obsidian-paperize): der Einstieg `mountPaperize(plugin)`. Das Plugin trägt nur noch Manifest, `main.ts` (`extends Plugin`, ruft `mountPaperize`), `styles.css` (Kopie von
 // `PAPERIZE_CSS`) und Doku; alles andere liegt hier und wird per `tools/kit-sync` nach `src/vendor/kit-app/paperize/` vendort. Kein Export über das Haupt-Barrel (eine App gehört einem Plugin).
 //
@@ -7,6 +7,8 @@
 import { Platform, type Plugin } from "obsidian";
 import { t } from "../../kit/i18n";
 import { initPluginLanguage } from "../../kit-obsidian/plugin-language";
+import { watchOutputTarget } from "../../kit-obsidian/output-destination-setting";
+import { refreshSettingsTab } from "../../kit-obsidian/settings_walker";
 import { exportCommands } from "../../kit/pdf/note-export-core";
 import { PAPERIZE_STRINGS_DE, PAPERIZE_STRINGS_EN } from "./strings";
 import { PaperizeApp } from "./obsidian/app";
@@ -40,10 +42,13 @@ export async function mountPaperize(plugin: Plugin): Promise<PaperizeApp> {
     plugin.addCommand({ id: c.id, name: t(c.nameKey), callback: () => { void app.exportActive(c.profile ?? undefined); } });
   }
   app.cli = registerPaperizeCli(plugin, app);
-  plugin.addSettingTab(new PaperizeSettingTab(plugin.app, plugin, app));
+  const tab = new PaperizeSettingTab(plugin.app, plugin, app);
+  plugin.addSettingTab(tab);
+  // Das gemeinsame Ausgabeziel (Settings Assistant) kann sich ändern, solange die Seite offen ist: die Zeilen zeigen den Wert, der gilt.
+  watchOutputTarget(plugin.app, plugin, () => { refreshSettingsTab(tab); });
   return app;
 }
 
 export { PAPERIZE_CSS } from "./css";
 export { PAPERIZE_STRINGS_EN, PAPERIZE_STRINGS_DE } from "./strings";
-export { DEFAULT_SETTINGS, SECTIONS, type PaperizeSettings, type OutputMode } from "./core/settings";
+export { DEFAULT_SETTINGS, type PaperizeSettings, type OutputMode } from "./core/settings";

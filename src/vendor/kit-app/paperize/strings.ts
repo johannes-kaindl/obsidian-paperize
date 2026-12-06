@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.132.0, src/apps/paperize/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.136.0, src/apps/paperize/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). Aus obsidian-paperize@0.6.2 `src/i18n/strings.ts` gehoben (Welle 40, Umzugs-Pilot).
 // Schlüssel-Namensräume: cmd.* · notice.* · confirm.* · file.* · pdf.placeholder.* · settings.*. EN und DE MÜSSEN dieselben Schlüssel tragen (Test `tests/apps/paperize/strings.test.ts`).
 // Entfallen gegenüber dem Träger, mit Grund: die vier `settings.help.*` (die Hilfe-Zeile nimmt die Kit-Texte, `helpSettingDefinitionFor`), `notice.exporting` und `notice.exportCancel` (der Fortschritts-Hinweis des Kits trägt
@@ -43,20 +43,27 @@ export const PAPERIZE_STRINGS_EN: Record<string, string> = {
 
 
   // settings — sections
-  "settings.section.output": "Output",
   "settings.section.page": "Page",
   "settings.section.type": "Typography",
   "settings.section.content": "Content",
   "settings.section.pagination": "Pagination",
 
+  // settings — Bereiche: Seite, Typografie, Inhalt, Umbruch sind die Fachbereiche des PDF (Ablage und Darstellung kommen aus dem Kit)
+  "settings.area.page.desc": "Paper size and margins",
+  "settings.area.type.desc": "Line height and images",
+  "settings.area.content.desc": "Title, properties, page numbers and footer",
+  "settings.area.pagination.desc": "Where pages break, and what stays together",
+  "settings.output.desc": "Where the exported PDF is written. \"Share\" hands it to the share dialog of the system and saves nothing in the vault.",
+  "settings.fontSize.desc": "Base font size of the PDF. Without a value of your own the standard size of the PDF applies.",
+  "settings.fontSize.standard": "{size} pt (standard)",
+  "settings.fontSize.reset": "Use the standard size",
+
   // settings — filename scheme
-  "settings.filename.name": "Filename scheme",
-  "settings.filename.desc": "Placeholders: {title} {date} {time} {folder} {version}. Empty = {title} (the note's name). {version} counts up (1, 2, 3 …) instead of overwriting an existing PDF — it has no effect in the attachment-folder mode, where Obsidian resolves collisions itself.",
+  "settings.filename.desc": "Placeholders: {title} {date} {time} {folder} {version}. Empty = {title} (the note's name). {version} counts up (1, 2, 3 …) instead of overwriting an existing PDF — it has no effect with the attachment folder as destination, where Obsidian resolves collisions itself.",
 
   // settings
   "settings.font.name": "Font family",
   "settings.font.desc": "Body typeface (standard fonts only).",
-  "settings.fontSize.name": "Font size (pt)",
   "settings.lineHeight.name": "Line height",
   "settings.lineHeight.desc": "Multiple of the font size. 1.45 = comfortable reading.",
   "settings.imageWidth.name": "Maximum image width (%)",
@@ -69,13 +76,6 @@ export const PAPERIZE_STRINGS_EN: Record<string, string> = {
   "settings.title.desc": "Print a title (the note's name) at the top. Skipped when the note already starts with its own heading — otherwise the same words would appear twice on page one.",
   "settings.pageNumbers.name": "Page numbers",
   "settings.footer.name": "Running footer (title/date)",
-  "settings.output.name": "Output destination",
-  "settings.output.nextToNote": "Next to the note",
-  "settings.output.attachmentFolder": "Obsidian attachment folder",
-  "settings.output.customFolder": "Custom folder",
-  "settings.output.share": "Share/open out of the vault",
-  // Kein .desc mehr: die Zeile rendert nur noch im Modus „Custom folder" — die UI sagt es selbst.
-  "settings.customFolder.name": "Custom output folder",
   "settings.openAfter.name": "Open the PDF after export (default app)",
   "settings.pagebreak.name": "Page-break marker",
   "settings.pagebreak.desc": "A paragraph matching exactly this text forces a page break. Empty = feature off.",
@@ -127,20 +127,27 @@ export const PAPERIZE_STRINGS_DE: Record<string, string> = {
 
 
   // settings — sections
-  "settings.section.output": "Ausgabe",
   "settings.section.page": "Seite",
   "settings.section.type": "Typografie",
   "settings.section.content": "Inhalt",
   "settings.section.pagination": "Umbruch",
 
+  // settings — Bereiche: Seite, Typografie, Inhalt, Umbruch sind die Fachbereiche des PDF (Ablage und Darstellung kommen aus dem Kit)
+  "settings.area.page.desc": "Papierformat und Ränder",
+  "settings.area.type.desc": "Zeilenabstand und Bilder",
+  "settings.area.content.desc": "Titel, Eigenschaften, Seitenzahlen und Fußzeile",
+  "settings.area.pagination.desc": "Wo Seiten umbrechen und was zusammenbleibt",
+  "settings.output.desc": "Wohin die exportierte PDF geschrieben wird. „Teilen“ gibt sie an den Teilen-Dialog des Systems und speichert nichts im Vault.",
+  "settings.fontSize.desc": "Grundschriftgröße im PDF. Ohne eigenen Wert gilt die Standardgröße des PDF.",
+  "settings.fontSize.standard": "{size} pt (Standard)",
+  "settings.fontSize.reset": "Standardgröße verwenden",
+
   // settings — filename scheme
-  "settings.filename.name": "Dateiname-Schema",
-  "settings.filename.desc": "Platzhalter: {title} {date} {time} {folder} {version}. Leer = {title} (Name der Notiz). {version} zählt hoch (1, 2, 3 …), statt eine vorhandene PDF zu überschreiben — im Anhangordner-Modus wirkungslos, dort löst Obsidian Kollisionen selbst auf.",
+  "settings.filename.desc": "Platzhalter: {title} {date} {time} {folder} {version}. Leer = {title} (Name der Notiz). {version} zählt hoch (1, 2, 3 …), statt eine vorhandene PDF zu überschreiben — beim Ziel Anhang-Ordner wirkungslos, dort löst Obsidian Kollisionen selbst auf.",
 
   // settings
   "settings.font.name": "Schriftfamilie",
   "settings.font.desc": "Basis-Font (nur Standardschriften).",
-  "settings.fontSize.name": "Schriftgröße (pt)",
   "settings.lineHeight.name": "Zeilenabstand",
   "settings.lineHeight.desc": "Vielfaches der Schriftgröße. 1,45 = komfortabel lesbar.",
   "settings.imageWidth.name": "Maximale Bildbreite (%)",
@@ -153,13 +160,6 @@ export const PAPERIZE_STRINGS_DE: Record<string, string> = {
   "settings.title.desc": "Druckt oben einen Titel (den Namen der Notiz). Entfällt, wenn die Notiz schon mit einer eigenen Überschrift beginnt — sonst stünde dasselbe zweimal auf Seite eins.",
   "settings.pageNumbers.name": "Seitenzahlen",
   "settings.footer.name": "Laufende Fußzeile (Titel/Datum)",
-  "settings.output.name": "Ausgabeziel",
-  "settings.output.nextToNote": "Neben der Notiz",
-  "settings.output.attachmentFolder": "Obsidian-Anhangordner",
-  "settings.output.customFolder": "Eigener Ordner",
-  "settings.output.share": "Aus Vault teilen/öffnen",
-  // Kein .desc mehr: die Zeile rendert nur noch im Modus „Eigener Ordner" — die UI sagt es selbst.
-  "settings.customFolder.name": "Eigener Ausgabe-Ordner",
   "settings.openAfter.name": "PDF nach dem Export öffnen (Standard-App)",
   "settings.pagebreak.name": "Seitenumbruch-Marker",
   "settings.pagebreak.desc": "Ein Absatz, der genau diesem Text entspricht, erzwingt einen Seitenumbruch. Leer = Funktion aus.",
