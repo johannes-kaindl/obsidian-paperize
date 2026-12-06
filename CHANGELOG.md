@@ -6,7 +6,7 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ### Changed
 
-- **Settings page:** the settings open as one overview with sections and a short value per row. The output destination is the row shared with the other exporters, the file name pattern has a live preview, and the print size and the font sit in the Appearance section next to the line spacing and the image width. No stored value changes.
+- **Settings page:** the settings open as one overview with sections and a short value per row. The output destination is the row shared with the other exporters, the file name pattern has a live preview, and the print size and the font moved into the Appearance sub-page; Typography keeps the line height and the image width. No stored value changes.
 
 ## [0.9.0] — 2026-12-05
 
