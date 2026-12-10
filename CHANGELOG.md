@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.11.0] — 2026-12-10
+
 ### Added
 
 - Paperize now tells you when a note could not be fully drawn in time, so the PDF may be incomplete, and how many Mermaid diagrams are missing.
