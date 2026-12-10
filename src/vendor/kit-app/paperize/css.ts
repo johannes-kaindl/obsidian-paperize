@@ -1,7 +1,6 @@
-// vendored from obsidian-kit@0.136.0, src/apps/paperize/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/paperize/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — das CSS des Plugins, zusammengesetzt aus den Kit-Konstanten (Welle 40, Umzugs-Pilot). Das Kit injiziert kein CSS: das Plugin kopiert diese Konstante in seine `styles.css` mit Kopf; der Verdrahtungstest des Plugins
 // vergleicht `styles.css` gegen diese Konstante, so driftet die Kopie nicht still). Nur Theme-Variablen (UI-STANDARD §3).
-import { COLLAPSIBLE_CSS } from "../../kit-obsidian/collapsible";
 import { PRINT_TO_PDF_CSS } from "../../kit-obsidian/print-to-pdf";
 import { RENDER_NOTE_CSS } from "../../kit-obsidian/render-note";
 import { NOTE_PDF_CSS } from "../../kit-obsidian/note-pdf-export";
@@ -12,8 +11,6 @@ import { STATUS_INDICATOR_CSS } from "../../kit-obsidian/status-indicator";
 import { SETTING_BODY_HOST_CSS } from "../../kit-obsidian/setting-body-host";
 
 export const PAPERIZE_CSS: string = [
-  "/* Einklappbare Settings-Sektionen (Kit: COLLAPSIBLE_CSS). */",
-  COLLAPSIBLE_CSS.trim(),
   "/* Unsichtbarer Host für den Desktop-Druckweg (Kit: PRINT_TO_PDF_CSS). Kein Selektor „webview“ (Store-Lint). */",
   PRINT_TO_PDF_CSS.trim(),
   "/* Unsichtbarer Render-Host im Sichtbereich (Kit: RENDER_NOTE_CSS). */",

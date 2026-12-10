@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/paperize/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/paperize/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — Einstellungen, reiner Teil (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/settings.ts`: Typ, Vorgaben, Sektionen).
 // Die Einstellungen, die der Export liest, trägt `NotePdfSettings` (Kit-Modul `note-export-core`); hier kommen das Ausgabeziel, das Dateischema und die Druckgröße dazu.
 import { DEFAULT_FILENAME_TEMPLATE, normalizeDesktopProfile, type DesktopProfile, type NotePdfSettings } from "../../../kit/pdf/note-export-core";
@@ -30,8 +30,6 @@ export interface PaperizeSettings extends Omit<NotePdfSettings, "baseSizePt"> {
   openAfter: boolean;
   /** Dateiname-Schema, Platzhalter siehe `note-export-core` (`{title} {date} {time} {folder} {version}`). */
   filenameTemplate: string;
-  /** Früher der Auf-/Zu-Zustand der einklappbaren Sektionen; die Seite hat sie nicht mehr, der Wert bleibt in den Daten stehen. */
-  uiCollapsed: Record<string, boolean>;
 }
 
 export const DEFAULT_SETTINGS: PaperizeSettings = {
@@ -53,7 +51,6 @@ export const DEFAULT_SETTINGS: PaperizeSettings = {
   customFolder: "",
   openAfter: false,
   filenameTemplate: DEFAULT_FILENAME_TEMPLATE,
-  uiCollapsed: {},
   pageBreakMarker: "\\pagebreak",
   keepTablesTogether: true,
   repeatTableHeader: true,
@@ -62,7 +59,8 @@ export const DEFAULT_SETTINGS: PaperizeSettings = {
   headingKeepWithLines: 2,
 };
 
-/** Die gespeicherten Daten als Einstellungen. `mergeSettings` statt Spread: `{ ...DEFAULT_SETTINGS }` teilte die `uiCollapsed`-Referenz mit den Vorgaben, ein Zuklappen würde sie mutieren.
+/** Die gespeicherten Daten als Einstellungen. `mergeSettings` statt Spread: `{ ...DEFAULT_SETTINGS }` teilte verschachtelte Werte mit den Vorgaben.
+ *  Das frühere `uiCollapsed` (Auf-/Zu-Zustand der einklappbaren Sektionen, die es seit der deklarativen Seite nicht mehr gibt) wird beim Laden verworfen und fehlt nach dem nächsten Speichern.
  *  Das frühere `desktopProfile` (bis 0.7.x) wird zum Druckprofil (`paper` → `mono`, dasselbe PDF) und verschwindet beim nächsten Speichern.
  *  Die Druckgröße: Gab es gespeicherte Daten, aber ohne den Schlüssel, galt bisher die Vorgabe 10,5; sie wird jetzt der eigene Wert (`null` hieße „Größe der Engine“, derselbe Wert, aber ohne Zurücksetzen-Anzeige). */
 export function readPaperizeSettings(stored: unknown): PaperizeSettings {
@@ -70,6 +68,7 @@ export function readPaperizeSettings(stored: unknown): PaperizeSettings {
   const raw = (typeof stored === "object" && stored !== null ? stored : {}) as { printProfile?: unknown; desktopProfile?: unknown };
   out.printProfile = normalizeDesktopProfile(raw.printProfile ?? raw.desktopProfile);
   delete out.desktopProfile;
+  delete (out as { uiCollapsed?: unknown }).uiCollapsed;
   if (typeof stored === "object" && stored !== null && !Array.isArray(stored) && !Object.prototype.hasOwnProperty.call(stored, "baseSizePt")) out.baseSizePt = DEFAULT_PRINT_SIZE_PT;
   return out;
 }

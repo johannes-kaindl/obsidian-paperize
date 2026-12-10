@@ -1,21 +1,5 @@
-/* Paperize — styles. Kopie der Kit-Konstante PAPERIZE_CSS (obsidian-kit 0.136.0, src/apps/paperize/css.ts); nicht hier ändern. */
+/* Paperize — styles. Kopie der Kit-Konstante PAPERIZE_CSS (obsidian-kit 0.145.0, src/apps/paperize/css.ts); nicht hier ändern. */
 
-/* Einklappbare Settings-Sektionen (Kit: COLLAPSIBLE_CSS). */
-.okit-collapsible-header {
-  display: flex; align-items: center; gap: var(--size-4-2);
-  cursor: pointer; padding: var(--size-4-2) 0;
-  font-weight: var(--font-semibold); color: var(--text-normal);
-  border-bottom: 1px solid var(--background-modifier-border);
-}
-.okit-collapsible-header:hover { color: var(--text-accent); }
-.okit-collapsible-header:focus-visible {
-  outline: 2px solid var(--interactive-accent);
-  outline-offset: 2px;
-  border-radius: var(--radius-s);
-}
-.okit-collapsible-chevron { display: inline-flex; color: var(--text-muted); }
-.okit-collapsible-body { padding-top: var(--size-4-2); }
-.okit-collapsible-body.is-collapsed { display: none; }
 /* Unsichtbarer Host für den Desktop-Druckweg (Kit: PRINT_TO_PDF_CSS). Kein Selektor „webview“ (Store-Lint). */
 .okit-print-host { position: fixed; left: -10000px; top: 0; width: 794px; height: 1123px; }
 /* Unsichtbarer Render-Host im Sichtbereich (Kit: RENDER_NOTE_CSS). */
@@ -37,6 +21,8 @@
 .setting-group .okit-setting-body:not(.setting-item) > :first-child:not(.setting-item) > .setting-item:first-child { padding-top: 0; }
 .setting-group .okit-setting-body:not(.setting-item) > :first-child:not(.setting-item) > .setting-item:first-child::before { content: none; }
 .setting-group .okit-setting-body:not(.setting-item) > :last-child:not(.setting-item) > .setting-item:last-child { padding-bottom: 0; }
+/* Eine geschlossene Klapp-Sektion (collapsibleSection) am Ende des Wirts: unter ihrer Überschrift steht nichts, die Linie trennte nur Leerraum ab. */
+.setting-group .okit-setting-body:not(.setting-item) > .okit-collapsible.is-collapsed:last-child > .okit-collapsible-header { border-bottom: 0; }
 /* Einstellungszeilen der Theme-Quelle (Kit: THEME_SETTINGS_CSS, STATUS_INDICATOR_CSS). */
 .okit-theme-setting, .okit-theme-css-setting { flex-wrap: wrap; }
 .okit-theme-setting > .setting-item-info { flex: 1 1 0; }

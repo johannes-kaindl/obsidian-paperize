@@ -1,6 +1,6 @@
-// vendored from obsidian-kit@0.136.0, src/apps/paperize/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/paperize/index.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize als App im Kit (Welle 40, Umzugs-Pilot obsidian-paperize): der Einstieg `mountPaperize(plugin)`. Das Plugin trägt nur noch Manifest, `main.ts` (`extends Plugin`, ruft `mountPaperize`), `styles.css` (Kopie von
-// `PAPERIZE_CSS`) und Doku; alles andere liegt hier und wird per `tools/kit-sync` nach `src/vendor/kit-app/paperize/` vendort. Kein Export über das Haupt-Barrel (eine App gehört einem Plugin).
+// `PAPERIZE_CSS` aus `css.ts`; der Einstieg reicht die Konstante nicht weiter, sonst stünde das CSS zusätzlich in `main.js`) und Doku; alles andere liegt hier und wird per `tools/kit-sync` nach `src/vendor/kit-app/paperize/` vendort. Kein Export über das Haupt-Barrel (eine App gehört einem Plugin).
 //
 // `mountPaperize` registriert die Texte und die Sprache, lädt die Einstellungen, legt Ribbon-Knopf, Befehle, die Befehle am Obsidian-CLI (`obsidian/cli.ts`; Ergebnis in `app.cli`) und den Settings-Tab an. Die Naht für Treiber (GUI-Smoke, Druck-Matrix) bleibt, wie sie am Plugin war:
 // `plugin.settings`, `plugin.desktopPrint` (setzbar; `null` = Vektor-Weg pur), `plugin.exportActive(profile?)`, `plugin.saveSettings()`.
@@ -49,6 +49,5 @@ export async function mountPaperize(plugin: Plugin): Promise<PaperizeApp> {
   return app;
 }
 
-export { PAPERIZE_CSS } from "./css";
 export { PAPERIZE_STRINGS_EN, PAPERIZE_STRINGS_DE } from "./strings";
 export { DEFAULT_SETTINGS, type PaperizeSettings, type OutputMode } from "./core/settings";

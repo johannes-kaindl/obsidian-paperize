@@ -1,11 +1,11 @@
-// vendored from obsidian-kit@0.136.0, src/apps/paperize/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/paperize/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von Paperize am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`): `paperize:status` und `paperize:export`. Der Handler übersetzt nur: Probelauf und Export sind
  *  dieselben wie bei Befehl und Ribbon (`PaperizeApp.planExport`, `exportNote`). Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins.
  *
  *  Zwei Dinge macht das CLI anders als die Oberfläche, beide in der Beschreibung genannt: Die Rückfrage „Vorhandene PDF ersetzen?“ ist der Schalter `overwrite` (Schutzform `confirm`; er gilt je Aktion, also auch,
  *  wenn am Ziel noch nichts liegt), und die Einstellung „nach dem Speichern öffnen“ wirkt nicht. Das Ziel „Teilen/öffnen“ ist `refused`: Das Teilen-Blatt braucht eine Hand. */
 import type { Plugin, TFile } from "obsidian";
-import { registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
+import { cliTargetNote, registerCliActions, type CliAction, type CliCall, type CliRegistration } from "../../../kit-obsidian/cli-actions";
 import { CliActionError, cliStateText, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
 import { errorMessage } from "../../../kit/error-message";
 import { normalizeDesktopProfile, type DesktopProfile } from "../../../kit/pdf/note-export-core";
@@ -62,9 +62,7 @@ function profileOf(app: PaperizeApp, settings: PaperizeSettings, given: string |
 
 /** Was Probelauf und Lauf vorab prüfen: die Notiz, das Profil und ob das Ziel ein Ort im Vault ist. */
 function asked(app: PaperizeApp, call: CliCall): Asked {
-  if (call.target?.kind !== "file") throw new CliActionError("usage", "export needs one note", "Give path= or file=.");
-  const file = call.target.file;
-  if (file.extension !== "md") throw new CliActionError("usage", `${file.path} is not a Markdown note`, "Give a note (.md).");
+  const file = cliTargetNote(call);
   const settings = { ...app.settings };
   const profile = profileOf(app, settings, call.values.profile);
   if (app.outputTarget(settings).destination === "share") throw shareRefusal();

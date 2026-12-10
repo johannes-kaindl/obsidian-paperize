@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/paperize/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/paperize/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). Aus obsidian-paperize@0.6.2 `src/i18n/strings.ts` gehoben (Welle 40, Umzugs-Pilot).
 // Schlüssel-Namensräume: cmd.* · notice.* · confirm.* · file.* · pdf.placeholder.* · settings.*. EN und DE MÜSSEN dieselben Schlüssel tragen (Test `tests/apps/paperize/strings.test.ts`).
 // Entfallen gegenüber dem Träger, mit Grund: die vier `settings.help.*` (die Hilfe-Zeile nimmt die Kit-Texte, `helpSettingDefinitionFor`), `notice.exporting` und `notice.exportCancel` (der Fortschritts-Hinweis des Kits trägt
@@ -21,7 +21,9 @@ export const PAPERIZE_STRINGS_EN: Record<string, string> = {
   "notice.noActiveNote": "No active Markdown note.",
   "notice.exportFailed": "PDF export failed (see console).",
   "notice.nothingToExport": "Nothing to export.",
-  "notice.simplified": "PDF created. {0} element(s) were simplified (e.g. callouts, math).",
+  "notice.simplified": "PDF created. {0} element(s) were simplified (e.g. formulas, diagrams).",
+  "notice.renderIncomplete": "The note was not fully drawn in time, so the PDF may be incomplete.",
+  "notice.mermaidMissing": "{0} Mermaid diagram(s) were not drawn in time and are missing in the PDF.",
   "notice.saved": "PDF saved: {0}",
   "notice.exportCancelled": "PDF export cancelled.",
   "notice.exportBusy": "A PDF export is already running.",
@@ -109,7 +111,9 @@ export const PAPERIZE_STRINGS_DE: Record<string, string> = {
   "notice.noActiveNote": "Keine aktive Markdown-Notiz.",
   "notice.exportFailed": "PDF-Export fehlgeschlagen (siehe Konsole).",
   "notice.nothingToExport": "Nichts zu exportieren.",
-  "notice.simplified": "PDF erstellt. {0} Element(e) wurden vereinfacht dargestellt (z.B. Callouts, Mathe).",
+  "notice.simplified": "PDF erstellt. {0} Element(e) wurden vereinfacht dargestellt (z. B. Formeln, Diagramme).",
+  "notice.renderIncomplete": "Die Notiz wurde nicht rechtzeitig fertig gezeichnet, das PDF kann unvollständig sein.",
+  "notice.mermaidMissing": "{0} Mermaid-Diagramm(e) wurden nicht rechtzeitig gezeichnet und fehlen im PDF.",
   "notice.saved": "PDF gespeichert: {0}",
   "notice.exportCancelled": "PDF-Export abgebrochen.",
   "notice.exportBusy": "Ein PDF-Export läuft bereits.",

@@ -4,6 +4,20 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- Paperize now tells you when a note could not be fully drawn in time, so the PDF may be incomplete, and how many Mermaid diagrams are missing.
+
+### Changed
+
+- The notice about simplified elements no longer mentions callouts; it names formulas and diagrams.
+- Smaller bundle.
+- Shared library update (obsidian-kit 0.145.0, code-kit 0.120.0).
+
+### Fixed
+
+- Exporting to the attachment folder no longer leaves an empty folder behind after a cancelled or failed export.
+
 ## [0.10.0] — 2026-12-06
 
 ### Changed

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/paperize/obsidian/output-target.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/paperize/obsidian/output-target.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — das geltende Ausgabeziel. Gelesen wird es immer hier: der gemeinsame Wert des Settings Assistant geht vor dem eigenen (Kit `readOutputTarget`), und der gespeicherte `outputMode` darf noch einen alten Namen tragen (`nextToNote`).
 // Export, Probelauf, CLI und Einstellungsseite fragen diese eine Stelle, nicht die Felder.
 import type { App } from "obsidian";

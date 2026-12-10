@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.136.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.145.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — der Ablauf (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/main.ts` und `output.ts`): aktive Notiz lesen, Ziel auflösen, bei Bedarf fragen, Fortschritt zeigen, rendern (Desktop-Druck oder Vektor),
 // schreiben. Die Wege selbst sind das Kit-Modul `note-pdf-export`; hier steht, was Paperize darüber legt.
 //
@@ -7,7 +7,8 @@
 //     Besuchsliste Welle 40). Das Ziel hängt nur vom Namen, nicht von den Bytes ab, also geht die Frage voraus; ein Nein bricht ab, bevor gerendert wird.
 //  2. **Fortschritt, Zielwahl, `{version}`-Zählung, Schreiben und Teilen sind die Kit-Bausteine** (`startExportProgress`, `resolveExportPath`, `writeExportOutput`, `shareExport`) statt der Eigenbauten `export-progress.ts` und `writePdf`; der Haltepunkt ist async (Atempause für die Oberfläche).
 //     Der Text des Hinweises ist der des Kits („Exportiere…“), nicht mehr „PDF wird erzeugt…“. Das Schreiben ersetzt eine vorhandene Datei abbruchsicher (`.tmp`, Zurücklesen, `rename`), der Träger kürzte sie zuerst auf null Bytes.
-//  3. **Notizen und Ordner:** das Anlegen des Ordners macht `writeExportOutput` (mehrstufig, `ensureDir`).
+//  3. **Notizen und Ordner:** das Anlegen des Ordners macht `writeExportOutput` (mehrstufig, `ensureDir`). Im Modus Anhangordner wird Obsidian erst beim Schreiben nach dem Pfad gefragt, weil die Frage den Ordner anlegt: Abbruch oder Renderfehler hinterlassen nichts.
+//  4. **Ein Fristablauf beim Zeichnen ist eine Meldung**, nicht nur eine Konsolenzeile (`renderFindingNotice`): das PDF wird gespeichert, kann aber unvollständig sein.
 //
 // Befehl, Ribbon und CLI (`cli.ts`) rufen denselben Export, `exportNote`: er nimmt die Notiz und gibt das Ergebnis zurück, `exportActive` übersetzt es in die Hinweise der Oberfläche. `planExport` ist sein Probelauf
 // (Ziel und „ersetzt?“), ohne zu rendern, zu schreiben oder den Anhangordner anzulegen (`peekAttachmentPath`).
@@ -23,7 +24,8 @@ import { resolveExportPath, writeExportOutput } from "../../../kit-obsidian/expo
 import { peekAttachmentPath } from "../../../kit-obsidian/attachment-path";
 import { SHARE_EXPORT_STRINGS_DE, SHARE_EXPORT_STRINGS_EN } from "../../../kit-obsidian/share-export";
 import { PrintToPdfError, isDesktopPrintAvailable, printHtmlToPdf } from "../../../kit-obsidian/print-to-pdf";
-import { renderDesktopNotePdf, renderVectorNotePdf } from "../../../kit-obsidian/note-pdf-export";
+import { renderDesktopNotePdf, renderVectorNotePdf, type NotePdfWarn } from "../../../kit-obsidian/note-pdf-export";
+import type { RenderNoteFinding } from "../../../kit-obsidian/render-note";
 import { notePdfTheme } from "../../../kit-obsidian/note-pdf-theme";
 import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, exportThemeProblemText, type ExportTheme, type ExportThemeProblem } from "../../../kit-obsidian/theme-export";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
@@ -65,6 +67,13 @@ export function buildPdfPlaceholders(): PdfPlaceholders {
     image: t("pdf.placeholder.image"),
     imageFailed: t("pdf.placeholder.imageFailed"),
   };
+}
+
+/** Der Satz zu einem Befund des Renderers, nach dem im PDF etwas fehlen kann; `null` für alles andere (etwa ein Bild, das sich nicht einbetten ließ). */
+function renderFindingNotice(detail: unknown): string | null {
+  const f = detail as RenderNoteFinding | undefined;
+  if (f?.kind === "mermaid-missing") return t("notice.mermaidMissing", f.expected - f.drawn);
+  return f?.kind === "render-timeout" || f?.kind === "render-failed" || f?.kind === "not-settled" ? t("notice.renderIncomplete") : null;
 }
 
 /** Der Satz zu einem Befund; `skipped` steht in den Texten des Plugins, alles andere ist der gemeinsame Wortlaut der Theme-Quelle. */
@@ -182,9 +191,11 @@ export class PaperizeApp implements PaperizeSettingsHost {
       const { body, title } = note;
       const { date: dateStr, time: timeStr } = nowParts();
 
-      const target = await this.resolveTarget(file, s, out, dateStr, timeStr, await this.attachmentPathFor(file, s, out, dateStr, timeStr));
+      const resolve = async () => this.resolveTarget(file, s, out, dateStr, timeStr, await this.attachmentPathFor(file, s, out, dateStr, timeStr));
+      // Im Anhangordner steht das Ziel erst beim Schreiben fest (`attachmentPathFor` legt den Ordner an); eine Rückfrage gibt es dort nicht.
+      const early = out.destination === "attachmentFolder" ? null : await resolve();
       // Standard-Schema {title}: der Name ändert sich nie, ein zweiter Export ersetzt die Datei — erst fragen, bevor irgendetwas gerendert wird.
-      if (options.confirmReplace && target.exists && target.path !== null && asksBeforeReplace(out.destination, s.filenameTemplate) && !(await options.confirmReplace(target.path))) {
+      if (options.confirmReplace && early?.exists && early.path !== null && asksBeforeReplace(out.destination, s.filenameTemplate) && !(await options.confirmReplace(early.path))) {
         return { status: "cancelled" };
       }
 
@@ -196,15 +207,22 @@ export class PaperizeApp implements PaperizeSettingsHost {
       let bytes: Uint8Array | null = null;
       let totalUnsupported = 0;
       let fellBack = false;
+      const unfinished = new Set<string>();
+      const warn: NotePdfWarn = (message, detail) => {
+        console.warn(message, detail);
+        const text = renderFindingNotice(detail);
+        if (text !== null) unfinished.add(text);
+      };
       if (this.desktopPrint && isDesktopPrintAvailable()) {
         this.noticeOldShell(s);
         try {
-          bytes = await renderDesktopNotePdf({ app: this.app, file, body, title, profile: options.profile, settings: engineSettings, dateStr, checkpoint, print: this.desktopPrint, theme: look.desktop });
+          bytes = await renderDesktopNotePdf({ app: this.app, file, body, title, profile: options.profile, settings: engineSettings, dateStr, checkpoint, print: this.desktopPrint, theme: look.desktop, warn });
         } catch (e) {
           if (isExportCancelled(e) || (e instanceof PrintToPdfError && e.kind === "aborted")) throw e;
           console.warn("Paperize: desktop print path failed, using the plain style", e);
           new Notice(t("notice.desktopFallback"));
           fellBack = true;
+          unfinished.clear(); // das PDF kommt aus dem anderen Weg
         }
       }
       const engine: ExportEngine = bytes ? "theme" : "plain";
@@ -216,8 +234,10 @@ export class PaperizeApp implements PaperizeSettingsHost {
 
       progress.setPhase("writing");
       writing = true;
-      const written = await this.write(bytes, s, target.request, options.mayOpen);
+      const { request } = early ?? await resolve();
+      const written = await this.write(bytes, s, request, options.mayOpen);
       progress.finish();
+      for (const text of unfinished) new Notice(text);
       if (totalUnsupported > 0) new Notice(t("notice.simplified", totalUnsupported));
       const notes = themeNotes(theme, engine, look.skippedRaw !== null);
       for (const n of notes) new Notice(themeNoteText(n, getLang() === "de" ? "de" : "en"));
