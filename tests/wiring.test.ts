@@ -6,7 +6,8 @@ const mount = vi.hoisted(() => vi.fn(async () => {}));
 vi.mock('../src/vendor/kit-app/paperize', async (orig) => ({ ...(await orig<typeof import('../src/vendor/kit-app/paperize')>()), mountPaperize: mount }));
 
 import PaperizePlugin from '../src/obsidian/main';
-import { PAPERIZE_CSS } from '../src/vendor/kit-app/paperize';
+// Aus `css`, nicht aus dem App-Einstieg: der reicht die Konstante nicht weiter, sonst stünde das CSS zusätzlich in main.js.
+import { PAPERIZE_CSS } from '../src/vendor/kit-app/paperize/css';
 
 describe('main.ts', () => {
   it('ruft mountPaperize mit dem Plugin und sonst nichts', async () => {
