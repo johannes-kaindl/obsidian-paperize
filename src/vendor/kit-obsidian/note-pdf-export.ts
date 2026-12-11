@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/obsidian/note-pdf-export.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/obsidian/note-pdf-export.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Notiz als PDF, Verdrahtung mit Obsidian (Welle 40, Umzugs-Pilot obsidian-paperize; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/export-desktop.ts` und `main.ts` `renderVector`, `decodeImage`).
 //
 // Zwei Wege, ein Ergebnis in Bytes; Ablauf, Ausgabeziel, Fortschritt und Texte gehören dem Verbraucher:
@@ -283,7 +283,12 @@ export async function renderVectorNotePdf(input: VectorNotePdfInput): Promise<{ 
     const { markdown, codes } = extractCodeBlocks(body, CODE_PREFIX);
     // `render()` kehrt erst zurück, wenn jede Einbettung fertig ist: ein Remote-Bild auf einem Host, der nie antwortet, hielte den Export ewig. Nach der Frist gilt der bisherige DOM; das noch ladende `<img>` fällt
     // durch in `decodeNoteImage` (eigene Frist → Platzhalter).
-    await withTimeout(MarkdownRenderer.render(app, markdown, holder, file.path, comp), NOTE_PDF_RENDER_TIMEOUT_MS, realClock);
+    const rendered = await withTimeout(MarkdownRenderer.render(app, markdown, holder, file.path, comp), NOTE_PDF_RENDER_TIMEOUT_MS, realClock);
+    if (rendered.timedOut) {
+      // Derselbe Befund wie auf dem Desktop-Weg (`withRenderedNote`), damit der Verbraucher beide gleich behandelt.
+      const finding: RenderNoteFinding = { kind: "render-timeout", ms: NOTE_PDF_RENDER_TIMEOUT_MS };
+      warn(`note-pdf-export: ${String(describeFinding(finding))}`, finding);
+    }
     await checkpoint();
     const extracted = domToIrSync(holder, {
       pageBreakMarker: settings.pageBreakMarker,

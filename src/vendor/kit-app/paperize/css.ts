@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/apps/paperize/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/paperize/css.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — das CSS des Plugins, zusammengesetzt aus den Kit-Konstanten (Welle 40, Umzugs-Pilot). Das Kit injiziert kein CSS: das Plugin kopiert diese Konstante in seine `styles.css` mit Kopf; der Verdrahtungstest des Plugins
 // vergleicht `styles.css` gegen diese Konstante, so driftet die Kopie nicht still). Nur Theme-Variablen (UI-STANDARD §3).
 import { PRINT_TO_PDF_CSS } from "../../kit-obsidian/print-to-pdf";

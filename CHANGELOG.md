@@ -4,6 +4,22 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- The help row in the settings has a button to request a feature.
+
+### Changed
+
+- Strikethrough and underline now show in the plain-style PDF.
+- Shared library update (obsidian-kit 0.149.0, code-kit 0.123.0).
+
+### Fixed
+
+- The plain style now also tells you when a note could not be fully drawn in time.
+- Page margins of a chosen theme are filled with its page colour even when the theme defines that colour through another variable.
+- An image whose path is written in a different Unicode form (for example by a Linux tool) is found for the plain-style PDF.
+- On desktop, printing makes a second attempt when the print view is slow to start, before it falls back to the plain style.
+
 ## [0.11.0] — 2026-12-10
 
 ### Added

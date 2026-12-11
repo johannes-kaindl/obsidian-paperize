@@ -1,10 +1,11 @@
-// vendored from obsidian-kit@0.145.0, src/apps/paperize/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/apps/paperize/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — Einstellungen, reiner Teil (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/settings.ts`: Typ, Vorgaben, Sektionen).
 // Die Einstellungen, die der Export liest, trägt `NotePdfSettings` (Kit-Modul `note-export-core`); hier kommen das Ausgabeziel, das Dateischema und die Druckgröße dazu.
 import { DEFAULT_FILENAME_TEMPLATE, normalizeDesktopProfile, type DesktopProfile, type NotePdfSettings } from "../../../kit/pdf/note-export-core";
 import { DEFAULT_OPTIONS } from "../../../kit/pdf/options";
 import type { OutputDestination } from "../../../kit/output-target";
 import { mergeSettings } from "../../../kit/settings";
+import { isPlainObject } from "../../../kit/settings_schema";
 
 /** Das gespeicherte Ausgabeziel: die Werte des Kits (`OutputDestination`) und der Name aus der Zeit vor der Angleichung (`nextToNote` heißt jetzt `besideNote`). Gelesen wird immer über `readOutputTarget`. */
 export type OutputMode = OutputDestination | "nextToNote";
@@ -65,10 +66,10 @@ export const DEFAULT_SETTINGS: PaperizeSettings = {
  *  Die Druckgröße: Gab es gespeicherte Daten, aber ohne den Schlüssel, galt bisher die Vorgabe 10,5; sie wird jetzt der eigene Wert (`null` hieße „Größe der Engine“, derselbe Wert, aber ohne Zurücksetzen-Anzeige). */
 export function readPaperizeSettings(stored: unknown): PaperizeSettings {
   const out = mergeSettings(DEFAULT_SETTINGS, stored) as PaperizeSettings & { desktopProfile?: unknown };
-  const raw = (typeof stored === "object" && stored !== null ? stored : {}) as { printProfile?: unknown; desktopProfile?: unknown };
+  const raw = (isPlainObject(stored) ? stored : {}) as { printProfile?: unknown; desktopProfile?: unknown };
   out.printProfile = normalizeDesktopProfile(raw.printProfile ?? raw.desktopProfile);
   delete out.desktopProfile;
   delete (out as { uiCollapsed?: unknown }).uiCollapsed;
-  if (typeof stored === "object" && stored !== null && !Array.isArray(stored) && !Object.prototype.hasOwnProperty.call(stored, "baseSizePt")) out.baseSizePt = DEFAULT_PRINT_SIZE_PT;
+  if (isPlainObject(stored) && !Object.prototype.hasOwnProperty.call(stored, "baseSizePt")) out.baseSizePt = DEFAULT_PRINT_SIZE_PT;
   return out;
 }

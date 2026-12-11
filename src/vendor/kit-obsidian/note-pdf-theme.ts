@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.145.0, src/obsidian/note-pdf-theme.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.149.0, src/obsidian/note-pdf-theme.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 import type { App } from "obsidian";
 import { parseCssColor } from "../kit/css-color";
 import type { ThemeCssFinding } from "../kit/theme-css-check";
@@ -45,12 +45,40 @@ function declarationsCss(values: ThemeValues): string {
   }).filter((rule) => rule !== "").join("\n");
 }
 
+/** So viele Verweise (auch über Rückfallwerte) folgt {@link followVar}; die Grenze beendet auch jeden Zyklus. */
+const VAR_MAX_DEPTH = 10;
+const VAR_MAX_LENGTH = 1000;
+
+/** `true`, wenn die Klammern in `text` für sich aufgehen: sonst gehört das Ende zu einem zweiten Ausdruck (`var(--a, red) var(--b)`). */
+function balanced(text: string): boolean {
+  let depth = 0;
+  for (const c of text) {
+    if (c === "(") depth++;
+    else if (c === ")" && --depth < 0) return false;
+  }
+  return depth === 0;
+}
+
+/** Folgt `var(--name, rückfall)` innerhalb der Werte einer Seite des Themes bis zu einer Farbe; `null`, wenn dort keine steht. Das Probe-Element im Hauptfenster
+ *  trüge die Variablen des aktiven und nicht des gewählten Themes. Nur ein Wert, der als Ganzes ein `var()` ist; `rgb(var(--x))` bleibt unaufgelöst. */
+function followVar(side: ReadonlyMap<string, string>, value: string, depth = 0): string | null {
+  const v = value.trim();
+  if (v.length > VAR_MAX_LENGTH) return null;
+  const ref = /^var\(\s*(--[^\s,()]+)\s*(?:,([\s\S]*))?\)$/i.exec(v);
+  if (ref === null) return parseCssColor(v) !== null ? v : null;
+  const [, name = "", fallback] = ref;
+  if (depth >= VAR_MAX_DEPTH || (fallback !== undefined && !balanced(fallback))) return null;
+  const target = side.get(name);
+  const found = target === undefined ? null : followVar(side, target, depth + 1);
+  return found ?? (fallback === undefined ? null : followVar(side, fallback, depth + 1));
+}
+
 function pageColorsOf(app: App, values: ThemeValues): PageColors {
   const dark = app.workspace.containerEl.ownerDocument.body.classList.contains("theme-dark");
   const side = values[dark ? "dark" : "light"];
   const literal = (name: string): string | null => {
-    const value = side.get(name)?.trim();
-    return value !== undefined && parseCssColor(value) !== null ? value : null;
+    const value = side.get(name);
+    return value === undefined ? null : followVar(side, value);
   };
   // Ohne eigenen gedämpften Ton trägt die Textfarbe des Themes die Seitenzahl: sie ist auf seinem Grund lesbar.
   return { background: literal("--background-primary"), muted: literal("--text-muted") ?? literal("--text-normal") };
