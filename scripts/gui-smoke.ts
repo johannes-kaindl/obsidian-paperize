@@ -53,7 +53,7 @@ import { join } from 'node:path';
 import { cwd } from 'node:process';
 
 import { createBilanz, parseArgs, runDriver } from '../../tools/obsidian-cdp/bilanz.js';
-import { Cdp, attachTo, beimAbbruch, bereiteInstanzVor, clearNotices, closeExtraLeaves, istAbgebrochen, notices, openExisting, pollUntil, requireVisible, schliesseEinstellungen } from '../../tools/obsidian-cdp/cdp.js';
+import { Cdp, attachTo, alleZeilen, beimAbbruch, bereiteInstanzVor, clearNotices, closeExtraLeaves, istAbgebrochen, notices, oeffneBereich, oeffnePluginEinstellungen, openExisting, pollUntil, requireVisible, schliesseEinstellungen, zeilenAusdruck, zurUebersicht } from '../../tools/obsidian-cdp/cdp.js';
 import { buildVault, requireEigenerBuild, stagingVaultDir } from '../../tools/obsidian-cdp/vault.js';
 
 const REPO_NAME = 'obsidian-paperize';
@@ -103,13 +103,13 @@ const PUNKTE = [
   'G4 Bild im Listenpunkt wird Bildblock, Bild in der Tabellenzelle bleibt als Text sichtbar',
   'G2 entferntes Bild (http) wird über requestUrl geholt und eingebettet',
   'G3 nie antwortender Bild-Host: PDF entsteht mit Platzhalter, kein Hänger',
-  'F1 getSettingDefinitions liefert die fünf Sektionen',
-  'F2 alle Einstellungen sind über die Definitionen erreichbar',
+  'F1 getSettingDefinitions liefert die sechs Bereiche als Unterseiten',
+  'F2 alle Einstellungen sind über die Definitionen erreichbar, jede in ihrem Bereich',
   'F3 begrenzte Zahlenwerte sind Slider, keine Textfelder',
-  'F4 der Tab ist in fünf Sektionen gegliedert',
-  'F5 der gezeichnete Tab führt so viele Zeilen wie die Definitionen',
+  'F4 der Tab zeigt die Übersicht mit sechs Bereichen',
+  'F5 jede Unterseite zeichnet genau die Zeilen ihres Bereichs',
   'F6 die Hilfe-Zeile steht als erste Zeile oben im Settings-Tab',
-  'F7 die Theme-Quelle steht in den Definitionen: Theme, Themen-Ordner, Druckprofil (screen/color/mono, Standard mono) und eigenes CSS',
+  'F7 die Theme-Quelle steht unter Appearance: Theme, Themen-Ordner, Druckprofil (screen/color/mono, Standard mono) und eigenes CSS',
   'H1 Teilen: Fremddatei im Export-Ordner löst die Rückfrage aus, „Keep them“ lässt sie liegen',
   'H2 Teilen: „Delete them“ löscht die Fremddatei, eigene Reste verschwinden in beiden Fällen',
   'H3 Teilen: ohne Fremddatei keine Rückfrage, die Datei geht an die Standard-App (Stub)',
@@ -742,126 +742,167 @@ async function pruefeBilder(cdp: Cdp, vaultDir: string): Promise<void> {
   }
 }
 
+/**
+ * Soll der Einstellungen, Bereich für Bereich, Zeile für Zeile (englische Oberfläche, Ausgabeziel „neben der Notiz“ — nur dann fehlt
+ * die Zeile für den eigenen Ordner und steht die Zeile „PDF öffnen“). Namentlich statt gezählt: fehlt eine Einstellung, nennt der rote
+ * Punkt sie, und eine zweite, neu hinzugekommene gleicht den Verlust nicht aus.
+ */
+const EINSTELLUNGEN: ReadonlyArray<readonly [bereich: string, zeilen: readonly string[]]> = [
+  ['Page', ['Page size', 'Margins (mm)']],
+  ['Typography', ['Line height', 'Maximum image width (%)']],
+  ['Content', ['Title on top', 'Show frontmatter as a metadata block', 'Page numbers', 'Running footer (title/date)']],
+  ['Pagination', ['Page-break marker', 'Keep tables together', 'Repeat table header', 'Keep images together', 'Keep code blocks together', 'Heading orphan control (lines)']],
+  ['Storage', ['Output destination', 'Open the PDF after export (default app)', 'Filename template']],
+  ['Appearance', ['Theme', 'Themes folder', 'Print profile', 'Custom CSS', 'Font family', 'Print size']],
+];
+
+/** Begrenzte Zahlenwerte: jede dieser Zeilen muss gezeichnet einen Regler tragen. */
+const REGLER: ReadonlyArray<readonly [bereich: string, zeile: string]> = [
+  ['Page', 'Margins (mm)'],
+  ['Typography', 'Line height'],
+  ['Typography', 'Maximum image width (%)'],
+  ['Pagination', 'Heading orphan control (lines)'],
+  ['Appearance', 'Print size'],
+];
+
+const F1 = 'F1 getSettingDefinitions liefert die sechs Bereiche als Unterseiten';
+const F2 = 'F2 alle Einstellungen sind über die Definitionen erreichbar, jede in ihrem Bereich';
+const F3 = 'F3 begrenzte Zahlenwerte sind Slider, keine Textfelder';
+const F4 = 'F4 der Tab zeigt die Übersicht mit sechs Bereichen';
+const F5 = 'F5 jede Unterseite zeichnet genau die Zeilen ihres Bereichs';
+const F6 = 'F6 die Hilfe-Zeile steht als erste Zeile oben im Settings-Tab';
+const F7 = 'F7 die Theme-Quelle steht unter Appearance: Theme, Themen-Ordner, Druckprofil (screen/color/mono, Standard mono) und eigenes CSS';
+
+/** Was in `soll` steht und in `ist` fehlt, und umgekehrt, je Bereich; leer = gleich (Reihenfolge zählt mit). */
+function abweichung(ist: ReadonlyMap<string, readonly string[]>): string {
+  const befunde: string[] = [];
+  for (const [bereich, soll] of EINSTELLUNGEN) {
+    const da = ist.get(bereich);
+    if (!da) {
+      befunde.push(`Bereich „${bereich}“ fehlt`);
+      continue;
+    }
+    const fehlt = soll.filter((n) => !da.includes(n));
+    const zuviel = da.filter((n) => !soll.includes(n));
+    if (fehlt.length) befunde.push(`${bereich}: es fehlt ${fehlt.join(', ')}`);
+    if (zuviel.length) befunde.push(`${bereich}: unbekannt ${zuviel.join(', ')}`);
+    if (!fehlt.length && !zuviel.length && da.join('|') !== soll.join('|')) befunde.push(`${bereich}: Reihenfolge ${da.join(', ')}`);
+  }
+  return befunde.join(' · ');
+}
+
 async function pruefeSettings(cdp: Cdp): Promise<void> {
-  console.log('\nF · Settings — beide Render-Pfade aus einer Wahrheit');
+  console.log('\nF · Settings — Definitionen und gezeichnete Unterseiten');
+  await setSettings(cdp, { outputMode: 'nextToNote', filenameTemplate: '{title}' });
+  const gesamt = EINSTELLUNGEN.reduce((n, [, z]) => n + z.length, 0);
+  const sollBereiche = EINSTELLUNGEN.map(([b]) => b);
 
   // Der native Pfad ab 1.13: der Host fragt die Definitionen selbst ab und nimmt die Zeilen
   // in die Settings-SUCHE auf. Der Obsidian-Mock kann das nicht prüfen (`Setting` ist dort
   // eine leere Klasse) — deshalb steht der Punkt hier.
-  const defs = await cdp.evaluate<{ gruppen: number; items: number; keys: string[]; slider: string[]; profilStandard: string; namen: string[] } | null>(`
-    const tabs = app.setting.pluginTabs || [];
-    const tab = tabs.find((t) => t.id === ${JSON.stringify(PLUGIN_ID)});
+  const defs = await cdp.evaluate<{ bereiche: { name: string; zeilen: string[]; slider: string[] }[]; profilStandard: string } | null>(`
+    const tab = (app.setting.pluginTabs || []).find((t) => t.id === ${JSON.stringify(PLUGIN_ID)});
     if (!tab || typeof tab.getSettingDefinitions !== "function") return null;
-    // Das erste Element ist die Hilfe-Zeile (keine Gruppe) — F6 prueft sie; F1-F3 zaehlen Gruppen.
-    const gruppen = tab.getSettingDefinitions().filter((g) => g.type === "group");
-    const items = [];
-    for (const g of gruppen) for (const i of (g.items || [])) items.push(i);
+    const sichtbar = (i) => (typeof i.visible === "function" ? i.visible() : i.visible !== false);
+    const flach = (items) => items.flatMap((i) => (i.type === "group" ? flach(i.items || []) : [i])).filter(sichtbar);
     return {
-      gruppen: gruppen.length,
-      items: items.length,
-      keys: gruppen.map((g) => g.heading || g.key || "?"),
-      slider: items.filter((i) => i.control && i.control.type === "slider").map((i) => i.name || "?"),
+      bereiche: tab.getSettingDefinitions().filter((d) => d.type === "page").map((d) => ({
+        name: String(d.name),
+        zeilen: flach(d.items || []).map((i) => String(i.name || "")),
+        slider: flach(d.items || []).filter((i) => i.control && i.control.type === "slider").map((i) => String(i.name || "")),
+      })),
       profilStandard: String(app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}].settings.printProfile),
-      namen: items.map((i) => String(i.name || "")),
     };
   `);
 
   if (!defs) {
     const grund = 'Gegenstand nicht erreicht: kein pluginTab mit getSettingDefinitions (Obsidian < 1.13?)';
-    unmeasured('F1 getSettingDefinitions liefert die fünf Sektionen', grund);
-    unmeasured('F2 alle Einstellungen sind über die Definitionen erreichbar', grund);
-    unmeasured('F3 begrenzte Zahlenwerte sind Slider, keine Textfelder', grund);
+    unmeasured(F1, grund);
+    unmeasured(F2, grund);
   } else {
-    record('F1 getSettingDefinitions liefert die fünf Sektionen', defs.gruppen === 5, `${defs.gruppen} Gruppe(n): ${defs.keys.join(' · ')}`);
-    record('F2 alle Einstellungen sind über die Definitionen erreichbar', defs.items === 23, `${defs.items} Einträge (Soll genau 23; die Settings-Suche findet genau diese)`);
+    const namen = defs.bereiche.map((b) => b.name);
+    record(F1, namen.join('|') === sollBereiche.join('|'), `${namen.length} Unterseite(n): ${namen.join(' · ') || 'keine'}`);
+    const diff = abweichung(new Map(defs.bereiche.map((b) => [b.name, b.zeilen])));
+    const anzahl = defs.bereiche.reduce((n, b) => n + b.zeilen.length, 0);
+    record(F2, diff === '' && anzahl === gesamt, diff || `${anzahl} Einträge (Soll genau ${gesamt}; die Settings-Suche findet genau diese)`);
+  }
+
+  // Der gezeichnete Tab: ab Floor 1.15.1 zeichnet allein der Host aus `getSettingDefinitions()`, im Desktop in einem eigenen
+  // Fenster. Den Weg dorthin und in die Unterseiten trägt die Brücke (`tools/obsidian-cdp/uebersicht.ts`).
+  let e: Awaited<ReturnType<typeof oeffnePluginEinstellungen>>;
+  try {
+    e = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+  } catch (fehler) {
+    const grund = `Gegenstand nicht erreicht: ${(fehler as Error).message}`;
+    for (const punkt of [F3, F4, F5, F6, F7] as const) unmeasured(punkt, grund);
+    await schliesseEinstellungen(cdp);
+    return;
+  }
+  // Ein Wurf (Bereich fehlt, Seite wechselt nicht) ist ein Befund am Prüfling und macht den Punkt rot, ohne die übrigen mitzunehmen.
+  const pruefe = async (punkt: (typeof PUNKTE)[number], lauf: () => Promise<[boolean, string]>): Promise<void> => {
+    try {
+      record(punkt, ...(await lauf()));
+    } catch (fehler) {
+      record(punkt, false, (fehler as Error).message);
+    }
+  };
+  try {
+    await pruefe(F4, async () => {
+      const oben = await zurUebersicht(e.sicht);
+      const namen = oben.bereiche.map((b) => b.name);
+      return [oben.art === 'uebersicht' && namen.join('|') === sollBereiche.join('|'), `Lage ${oben.art}, ${namen.length} Bereiche: ${namen.join(' · ') || 'keine'}`];
+    });
+    // Gemessen am DOM des offenen Tabs, nicht an den Definitionen — der Host kann umsortieren.
+    // Geklickt wird nicht (der Klick öffnete einen Browser); die URLs deckt der Kit-Test tests/apps/paperize/help-row.test.ts.
+    await pruefe(F6, async () => {
+      await zurUebersicht(e.sicht);
+      const zeile = await e.sicht.evaluate<{ erste: string | null; knopf: string | null; bug: string | null }>(`
+        const alle = [...(document.querySelector(".modal.mod-settings") ?? document.body).querySelectorAll(".vertical-tab-content .setting-item")].filter((i) => i.getClientRects().length > 0);
+        return {
+          erste: alle[0]?.querySelector(".setting-item-name")?.textContent?.trim() ?? null,
+          knopf: alle[0]?.querySelector("button")?.textContent?.trim() ?? null,
+          bug: alle[0]?.querySelector(".extra-setting-button")?.getAttribute("aria-label") ?? null,
+        };
+      `);
+      return [(zeile.erste === 'Help' || zeile.erste === 'Hilfe') && !!zeile.knopf && !!zeile.bug, `erste Zeile „${zeile.erste}“, Knopf „${zeile.knopf}“, bug-Tooltip „${zeile.bug}“`];
+    });
+    await pruefe(F5, async () => {
+      const gezeichnet = await alleZeilen(e.sicht);
+      const unterseiten = new Map(gezeichnet.filter((b) => b.bereich !== '').map((b) => [b.bereich, b.zeilen]));
+      const diff = abweichung(unterseiten);
+      const anzahl = [...unterseiten.values()].reduce((n, z) => n + z.length, 0);
+      return [diff === '' && anzahl === gesamt, diff || `${anzahl} gezeichnete Zeilen auf ${unterseiten.size} Unterseiten (Soll ${gesamt})`];
+    });
     // Begrenzte Zahlenwerte gehören in einen Slider: ein Textfeld mit if-Guard verwirft eine
     // Eingabe außerhalb der Grenzen STILL — nichts gespeichert, nichts gemeldet, das Feld
     // zeigt weiter den getippten Wert. Die Anzeige lügt.
-    record('F3 begrenzte Zahlenwerte sind Slider, keine Textfelder', defs.slider.length >= 5, `${defs.slider.length} Slider: ${defs.slider.join(' · ')}`);
+    await pruefe(F3, async () => {
+      const ohne: string[] = [];
+      for (const [bereich, zeile] of REGLER) {
+        await oeffneBereich(e.sicht, bereich);
+        const da = await e.sicht.evaluate<boolean>(`return Boolean(${zeilenAusdruck(zeile)}?.querySelector('input[type="range"]'));`);
+        if (!da) ohne.push(`${bereich} › ${zeile}`);
+      }
+      return [ohne.length === 0, ohne.length ? `ohne Regler: ${ohne.join(', ')}` : `${REGLER.length} Zeilen mit Regler: ${REGLER.map(([, z]) => z).join(' · ')}`];
+    });
+    // F7 — die Zeilen selbst (ihre Wirkung messen M9 und TQ1 bis TQ10 der Druck-Matrix). Die Druckprofil-Zeile ist eine
+    // render-Zeile: ihre Optionen stehen nur im gezeichneten Dropdown.
+    await pruefe(F7, async () => {
+      const lage = await oeffneBereich(e.sicht, 'Appearance');
+      const fehlend = ['Theme', 'Themes folder', 'Print profile', 'Custom CSS'].filter((n) => !lage.zeilen.includes(n));
+      const optionen = await e.sicht.evaluate<string>(`
+        const sel = ${zeilenAusdruck('Print profile')}?.querySelector("select");
+        return sel ? [...sel.options].map((o) => o.value).join(",") + " gewählt " + sel.value : "";
+      `);
+      const standard = defs?.profilStandard ?? '?';
+      return [
+        fehlend.length === 0 && standard === 'mono' && optionen === 'screen,color,mono gewählt mono',
+        `fehlende Zeilen ${fehlend.join(', ') || 'keine'} · Standard ${standard} · Dropdown „${optionen}“`,
+      ];
+    });
+  } finally {
+    await e.schliessen();
   }
-
-  // Der gezeichnete Tab: ab Floor 1.15.1 zeichnet allein der Host aus `getSettingDefinitions()` (kein `display()`).
-  //
-  // Die Messung trennt drei Ausgänge, statt sie zu einem `false` zu verrechnen: kein
-  // Container (das Einstellungen-Fenster ist ab 1.13 ein eigenes Dokument — dann ist der
-  // Punkt NICHT MESSBAR), Container ohne Sektionen (Befund), Sektionen da (grün). Die erste
-  // Fassung konnte das nicht: sie gab bei 0 Treffern „nicht gefunden" zurück und begründete
-  // es mit dem 1.13-Fenster — beim ersten Lauf gegen 1.12.4 war das nachweislich falsch
-  // (das Modal stand im Hauptfenster, nur der Selektor traf die Kit-Klasse nicht). Ein
-  // Werkzeug, dessen Fehlschlag die falsche Ursache nennt, blockiert die Fehlersuche aktiv.
-  const tabDom = await cdp.evaluate<{
-    container: string; version: string; headings: number; zeilen: number; titel: string[]; erste: string | null; knopf: string | null; bug: string | null; profilOptionen: string;
-  }>(`
-    app.setting.open();
-    app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
-    await new Promise((r) => setTimeout(r, 700));
-    const docs = [["Hauptfenster", document]];
-    if (typeof activeDocument !== "undefined" && activeDocument && activeDocument !== document) {
-      docs.push(["Einstellungen-Fenster", activeDocument]);
-    }
-    // Die Version zur LAUFZEIT erfragen, nicht aus Info.plist: die App aktualisiert sich
-    // intern, ohne sie zu ändern (gemessen 2026-08-14: Datei sagte 1.12.4, es lief 1.13.7).
-    let version = "?";
-    try { version = require("electron").ipcRenderer.sendSync("version"); } catch (e) { version = "?"; }
-    for (const [ort, doc] of docs) {
-      const container = doc.querySelector(".vertical-tab-content.is-active") ?? doc.querySelector(".vertical-tab-content");
-      if (!container) continue;
-      const headings = [...container.querySelectorAll(".setting-item-heading")];
-      return {
-        container: ort,
-        version,
-        headings: headings.length,
-        // Ohne die Gruppen-Überschriften zählen: der native Renderer führt sie selbst als
-        // .setting-item, und ein Vergleich mit der Definitionszahl ginge sonst um 5 daneben.
-        zeilen: container.querySelectorAll(".setting-item:not(.setting-item-heading)").length,
-        erste: container.querySelector(".setting-item")?.querySelector(".setting-item-name")?.textContent?.trim() ?? null,
-        // Die Druckprofil-Zeile der Theme-Quelle ist eine render-Zeile: ihre Optionen stehen nur im gezeichneten Dropdown.
-        profilOptionen: (() => { const z = [...container.querySelectorAll(".setting-item")].find((i) => i.querySelector(".setting-item-name")?.textContent?.trim() === "Print profile"); const sel = z?.querySelector("select"); return sel ? [...sel.options].map((o) => o.value).join(",") + " gewählt " + sel.value : ""; })(),
-        knopf: container.querySelector(".setting-item")?.querySelector("button")?.textContent?.trim() ?? null,
-        bug: container.querySelector(".setting-item")?.querySelector(".extra-setting-button")?.getAttribute("aria-label") ?? null,
-        titel: headings.map((s) => ((s.querySelector(".setting-item-name") ?? s).textContent ?? "?").trim()),
-      };
-    }
-    return { container: "", version, headings: 0, zeilen: 0, titel: [], erste: null, knopf: null, bug: null, profilOptionen: "" };
-  `);
-
-  if (!tabDom.container) {
-    const grund = 'Gegenstand nicht erreicht: kein .vertical-tab-content im verbundenen Fenster (dann per attachTo("settings", port) auf das Fenster ohne Workspace verbinden)';
-    unmeasured('F4 der Tab ist in fünf Sektionen gegliedert', grund);
-    unmeasured('F5 der gezeichnete Tab führt so viele Zeilen wie die Definitionen', grund);
-    unmeasured('F6 die Hilfe-Zeile steht als erste Zeile oben im Settings-Tab', grund);
-    unmeasured('F7 die Theme-Quelle steht in den Definitionen: Theme, Themen-Ordner, Druckprofil (screen/color/mono, Standard mono) und eigenes CSS', grund);
-  } else {
-    record(
-      'F4 der Tab ist in fünf Sektionen gegliedert',
-      tabDom.headings === 5,
-      `Obsidian ${tabDom.version} · ${tabDom.headings} Header im ${tabDom.container}: ${tabDom.titel.join(' · ') || 'keine'}`,
-    );
-    // Der gezeichnete Tab und die Definitionen müssen dieselbe Zeilenzahl führen.
-    record(
-      'F5 der gezeichnete Tab führt so viele Zeilen wie die Definitionen',
-      // +1: die Hilfe-Zeile ist keine Gruppen-Zeile und steht nicht in `defs.items`.
-      defs !== null && tabDom.zeilen === defs.items + 1,
-      defs === null ? `${tabDom.zeilen} Zeilen, Definitionen nicht lesbar` : `${tabDom.zeilen} Zeilen im Tab, ${defs.items} in den Gruppen + 1 Hilfe-Zeile`,
-    );
-    // Gemessen am DOM des offenen Tabs, nicht an den Definitionen — der Host kann umsortieren.
-    // Geklickt wird nicht (der Klick oeffnete einen Browser); die URLs deckt der Kit-Test tests/apps/paperize/help-row.test.ts.
-    record(
-      'F6 die Hilfe-Zeile steht als erste Zeile oben im Settings-Tab',
-      (tabDom.erste === 'Help' || tabDom.erste === 'Hilfe') && !!tabDom.knopf && !!tabDom.bug,
-      `erste Zeile „${tabDom.erste}“, Knopf „${tabDom.knopf}“, bug-Tooltip „${tabDom.bug}“`,
-    );
-    // F7 — die Zeilen selbst (ihre Wirkung messen M9 und TQ1 bis TQ10 der Druck-Matrix).
-    const fehlend = ['Theme', 'Themes folder', 'Print profile', 'Custom CSS'].filter((n) => !defs?.namen.includes(n));
-    if (defs === null) unmeasured('F7 die Theme-Quelle steht in den Definitionen: Theme, Themen-Ordner, Druckprofil (screen/color/mono, Standard mono) und eigenes CSS', 'Definitionen nicht lesbar');
-    else record(
-      'F7 die Theme-Quelle steht in den Definitionen: Theme, Themen-Ordner, Druckprofil (screen/color/mono, Standard mono) und eigenes CSS',
-      fehlend.length === 0 && defs.profilStandard === 'mono' && tabDom.profilOptionen === 'screen,color,mono gewählt mono',
-      `fehlende Zeilen ${fehlend.join(', ') || 'keine'} · Standard ${defs.profilStandard} · Dropdown „${tabDom.profilOptionen}“`,
-    );
-  }
-
-  await schliesseEinstellungen(cdp);
 }
 
 /* ------------------------------------------------------------------- Lauf */

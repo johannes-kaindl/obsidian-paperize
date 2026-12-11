@@ -48,11 +48,15 @@ npm run smoke:gui -- --port 9333
 | **C** DOM→IR | Überschriften/Auszeichnung · Listen + Blockzitat · Tabelle · **Codeblöcke ohne Platzhalter im Fließtext** · **Task-Kästchen** · Bild als `/DCTDecode` · WinAnsi-Kodierung (Latin-1, ASCII-Ersatz, Unmappbares weggelassen) · Linktext |
 | **D** Degradation | Export läuft durch · **Nichtunterstütztes wird GEZÄHLT** · Text drumherum bleibt · Callout bleibt · leere Notiz meldet statt leerem PDF |
 | **E** Dateiname | `{version}` zählt hoch · ohne `{version}` wird überschrieben, **aber erst nach Rückfrage** (Cancel lässt die Datei, Replace ersetzt sie; während sie offen ist, steht kein Fortschritts-Hinweis, E7) · eigener Ordner wird angelegt · verbotene Zeichen werden bereinigt (kein Phantom-Ordner) |
-| **F** Settings | `getSettingDefinitions()` liefert 5 Sektionen · genau 23 Einträge (= Settings-Suche) · **die Zeilen der Theme-Quelle (Theme, Themen-Ordner, Druckprofil mit screen/color/mono und Standard mono, eigenes CSS; F7)** · 5 Slider statt Textfelder · **der gezeichnete Tab führt fünf Sektions-Überschriften** · gezeichnete Zeilen = Definitionszeilen |
+| **F** Settings | `getSettingDefinitions()` liefert sechs Unterseiten (Page, Typography, Content, Pagination, Storage, Appearance; F1) · genau 23 Einträge, **namentlich je Bereich** (F2; Soll-Tabelle `EINSTELLUNGEN` im Treiber) · fünf Zeilen tragen gezeichnet einen Regler (F3) · die Übersicht zeigt die sechs Bereiche (F4) · jede Unterseite zeichnet genau ihre Zeilen (F5) · Hilfe-Zeile oben (F6) · die Zeilen der Theme-Quelle unter Appearance, Druckprofil mit screen/color/mono und Standard mono (F7) |
 
 **Nicht mechanisch geprüft und deshalb im Protokoll ausdrücklich genannt:** wie das PDF *aussieht* — Umbruchästhetik, Waisen-/Witwenwirkung, Grauwert, Bildqualität nach der JPEG-Re-Kodierung. Dafür bleibt der Blick ins Dokument (`--keep`).
 
 ## Durchläufe
+
+### 2026-12-11 · Obsidian 1.15.1 (Zweitinstanz, Port 9995, `messlauf.sh`) · 52/52 grün, F1 bis F5 und F7 auf die Einstellungs-Übersicht umgestellt
+
+Plugin 0.11.0 (`f034106`) plus Treiber, 122 s: 52 grün, 0 rot, 0 übersprungen, 0 nichts gemessen. Der Treiber öffnet die Unterseiten über `tools/obsidian-cdp/uebersicht.ts`; seit 0.10.0 hatten F1 bis F5 und F7 die alte Seite mit Abschnitten gesucht und waren rot. Gegenprobe über die vendorte Quelle (`settings-tab.ts`: Zeile „Print profile“ entfernt, Regler „Margins (mm)“ zum Textfeld): genau F2, F3, F5 und F7 rot, F1, F4 und F6 grün; Quelle danach wiederhergestellt. Im selben Gegenproben-Lauf (179 s) waren I2 rot und K2 rot bzw. nicht gemessen, im Lauf davor grün: die bekannte Lastempfindlichkeit dieser zwei Punkte, nicht Gegenstand der Probe.
 
 ### 2026-12-02 · Obsidian 1.15.1 (Zweitinstanz, Port 9787, `messlauf.sh`) · 52/52 grün, E7 neu, Plugin ist die vendorte Kit-App
 
