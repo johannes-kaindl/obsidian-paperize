@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.11.2] — 2026-12-13
+
 ### Changed
 
 - Paperize: the page margin is now a number field (12 to 50 mm), the default print size stays on one line on phones, and the notices about content that may be missing in the PDF use the same wording as the other exporters.

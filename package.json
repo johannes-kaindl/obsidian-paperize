@@ -1,6 +1,6 @@
 {
   "name": "obsidian-paperize",
-  "version": "0.11.1",
+  "version": "0.11.2",
   "description": "Clean Markdown to PDF for Obsidian",
   "main": "main.js",
   "scripts": {
