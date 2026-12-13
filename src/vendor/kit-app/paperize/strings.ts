@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/paperize/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/paperize/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). Aus obsidian-paperize@0.6.2 `src/i18n/strings.ts` gehoben (Welle 40, Umzugs-Pilot).
 // Schlüssel-Namensräume: cmd.* · notice.* · confirm.* · file.* · pdf.placeholder.* · settings.*. EN und DE MÜSSEN dieselben Schlüssel tragen (Test `tests/apps/paperize/strings.test.ts`).
 // Entfallen gegenüber dem Träger, mit Grund: die vier `settings.help.*` (die Hilfe-Zeile nimmt die Kit-Texte, `helpSettingDefinitionFor`), `notice.exporting` und `notice.exportCancel` (der Fortschritts-Hinweis des Kits trägt
@@ -22,8 +22,6 @@ export const PAPERIZE_STRINGS_EN: Record<string, string> = {
   "notice.exportFailed": "PDF export failed (see console).",
   "notice.nothingToExport": "Nothing to export.",
   "notice.simplified": "PDF created. {0} element(s) were simplified (e.g. formulas, diagrams).",
-  "notice.renderIncomplete": "The note was not fully drawn in time, so the PDF may be incomplete.",
-  "notice.mermaidMissing": "{0} Mermaid diagram(s) were not drawn in time and are missing in the PDF.",
   "notice.saved": "PDF saved: {0}",
   "notice.exportCancelled": "PDF export cancelled.",
   "notice.exportBusy": "A PDF export is already running.",
@@ -57,7 +55,7 @@ export const PAPERIZE_STRINGS_EN: Record<string, string> = {
   "settings.area.pagination.desc": "Where pages break, and what stays together",
   "settings.output.desc": "Where the exported PDF is written. \"Share\" hands it to the share dialog of the system and saves nothing in the vault.",
   "settings.fontSize.desc": "Base font size of the PDF. Without a value of your own the standard size of the PDF applies.",
-  "settings.fontSize.standard": "{size} pt (standard)",
+  "settings.fontSize.standard": "{size}\u00a0pt\u00a0(standard)",
   "settings.fontSize.reset": "Use the standard size",
 
   // settings — filename scheme
@@ -72,6 +70,7 @@ export const PAPERIZE_STRINGS_EN: Record<string, string> = {
   "settings.imageWidth.desc": "Share of the text width an image may occupy at most.",
   "settings.pageSize.name": "Page size",
   "settings.margins.name": "Margins (mm)",
+  "settings.margins.desc": "From 12 to 50 mm.",
   "settings.frontmatter.name": "Show frontmatter as a metadata block",
   "settings.frontmatter.desc": "Frontmatter appears as a subtle metadata list at the top (instead of a raw YAML block). Off = omit entirely.",
   "settings.title.name": "Title on top",
@@ -112,8 +111,6 @@ export const PAPERIZE_STRINGS_DE: Record<string, string> = {
   "notice.exportFailed": "PDF-Export fehlgeschlagen (siehe Konsole).",
   "notice.nothingToExport": "Nichts zu exportieren.",
   "notice.simplified": "PDF erstellt. {0} Element(e) wurden vereinfacht dargestellt (z. B. Formeln, Diagramme).",
-  "notice.renderIncomplete": "Die Notiz wurde nicht rechtzeitig fertig gezeichnet, das PDF kann unvollständig sein.",
-  "notice.mermaidMissing": "{0} Mermaid-Diagramm(e) wurden nicht rechtzeitig gezeichnet und fehlen im PDF.",
   "notice.saved": "PDF gespeichert: {0}",
   "notice.exportCancelled": "PDF-Export abgebrochen.",
   "notice.exportBusy": "Ein PDF-Export läuft bereits.",
@@ -143,7 +140,7 @@ export const PAPERIZE_STRINGS_DE: Record<string, string> = {
   "settings.area.pagination.desc": "Wo Seiten umbrechen und was zusammenbleibt",
   "settings.output.desc": "Wohin die exportierte PDF geschrieben wird. „Teilen“ gibt sie an den Teilen-Dialog des Systems und speichert nichts im Vault.",
   "settings.fontSize.desc": "Grundschriftgröße im PDF. Ohne eigenen Wert gilt die Standardgröße des PDF.",
-  "settings.fontSize.standard": "{size} pt (Standard)",
+  "settings.fontSize.standard": "{size}\u00a0pt\u00a0(Standard)",
   "settings.fontSize.reset": "Standardgröße verwenden",
 
   // settings — filename scheme
@@ -158,6 +155,7 @@ export const PAPERIZE_STRINGS_DE: Record<string, string> = {
   "settings.imageWidth.desc": "Anteil der Textbreite, den ein Bild höchstens einnehmen darf.",
   "settings.pageSize.name": "Seitenmaß",
   "settings.margins.name": "Ränder (mm)",
+  "settings.margins.desc": "Von 12 bis 50 mm.",
   "settings.frontmatter.name": "Frontmatter als Metadaten-Block zeigen",
   "settings.frontmatter.desc": "Frontmatter erscheint als dezente Metadaten-Liste oben (statt als roher YAML-Block). Aus = ganz weglassen.",
   "settings.title.name": "Titel oben",

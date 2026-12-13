@@ -1,4 +1,4 @@
-/* Paperize — styles. Kopie der Kit-Konstante PAPERIZE_CSS (obsidian-kit 0.149.0, src/apps/paperize/css.ts); nicht hier ändern. */
+/* Paperize — styles. Kopie der Kit-Konstante PAPERIZE_CSS (obsidian-kit 0.151.0, src/apps/paperize/css.ts); nicht hier ändern. */
 
 /* Unsichtbarer Host für den Desktop-Druckweg (Kit: PRINT_TO_PDF_CSS). Kein Selektor „webview“ (Store-Lint). */
 .okit-print-host { position: fixed; left: -10000px; top: 0; width: 794px; height: 1123px; }

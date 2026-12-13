@@ -1,10 +1,14 @@
-// vendored from obsidian-kit@0.149.0, src/obsidian/note-pdf-export.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/obsidian/note-pdf-export.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Notiz als PDF, Verdrahtung mit Obsidian (Welle 40, Umzugs-Pilot obsidian-paperize; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/export-desktop.ts` und `main.ts` `renderVector`, `decodeImage`).
 //
 // Zwei Wege, ein Ergebnis in Bytes; Ablauf, Ausgabeziel, Fortschritt und Texte gehören dem Verbraucher:
 //   - `renderDesktopNotePdf`: die Notiz in Obsidians Renderer zeichnen, CSS einsammeln, in einem unsichtbaren `<webview>` drucken (`print-to-pdf`). Echte Vektor-PDF im Stil des Themes (Profile Papier und Bildschirm).
 //   - `renderVectorNotePdf`: die Notiz in die pure Engine (`dom-to-ir`, `renderPdf`) geben: iPhone, iPad und Rückfall am Desktop. Nur Standardschriften (Core 14), nicht Unterstütztes wird ein Platzhalter und gezählt.
 // Der Haltepunkt `checkpoint` ist async (der des Kits, `export-progress`): er gibt die Oberfläche frei und wirft `ExportCancelled`, wenn der Nutzer abgebrochen hat.
+//
+// Vertrag zum Inhalt (Welle 47): hinein geht nur Notiztext des Nutzers (`body` und `title` aus der Datei, die er exportiert), **nie Modelltext** und keine fremde Quelle. Beide Wege zeichnen mit
+// `MarkdownRenderer.render` ohne Wächter (`renderMarkdownGuarded`, `neutralizeModelMarkdown`): entfernte Bilder und Einbettungen lädt Obsidian dabei wie in der Leseansicht. Wer Modelltext als PDF braucht,
+// neutralisiert ihn vorher und trägt sich in `tests/note-pdf-export-aufrufer.test.ts` ein; der Test nennt die geprüften Aufrufer und wird bei jedem neuen rot.
 //
 // Unterschiede zum Träger, mit Grund:
 //  1. Der Desktop-Weg rendert über `withRenderedNote` (`render-note`) statt mit eigenem Host: Frist, Mermaid-Wartezeit und die Ruhe-Regel (Dataview, Bases) kommen von dort, die Befunde (`render-timeout`, `mermaid-missing`,

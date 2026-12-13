@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/paperize/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/paperize/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von Paperize am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`): `paperize:status` und `paperize:export`. Der Handler übersetzt nur: Probelauf und Export sind
  *  dieselben wie bei Befehl und Ribbon (`PaperizeApp.planExport`, `exportNote`). Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins.
  *
@@ -9,16 +9,14 @@ import { cliTargetNote, registerCliActions, type CliAction, type CliCall, type C
 import { CliActionError, cliStateText, type CliOutcome, type CliParamSpec } from "../../../kit/cli-contract";
 import { errorMessage } from "../../../kit/error-message";
 import { normalizeDesktopProfile, type DesktopProfile } from "../../../kit/pdf/note-export-core";
-import type { OutputDestination } from "../../../kit/output-target";
+import { CLI_DESTINATION_NAMES, cliAttachmentPathRefusal, cliShareRefusal } from "../../../kit-obsidian/cli-export";
 import type { PaperizeSettings } from "../core/settings";
 import { themeNoteText, type ExportEngine, type PaperizeApp } from "./app";
-
-const OUTPUT_NAMES: Record<OutputDestination, string> = { besideNote: "beside-note", attachmentFolder: "attachment-folder", customFolder: "custom-folder", share: "share" };
 
 const PROFILE: CliParamSpec = { name: "profile", value: "<screen|color|mono>", description: "Print profile of the PDF on the desktop print path: screen (as in Obsidian), color (colors prepared for paper) or mono (black and white; paper is its former name). Without it the setting counts." };
 
 /** Das Ziel, das gilt (gemeinsamer Wert des Settings Assistant vor dem eigenen, alter Name `nextToNote` gelesen), unter dem Namen des CLI. */
-const outputName = (app: PaperizeApp, s: PaperizeSettings): string => OUTPUT_NAMES[app.outputTarget(s).destination];
+const outputName = (app: PaperizeApp, s: PaperizeSettings): string => CLI_DESTINATION_NAMES[app.outputTarget(s).destination];
 
 /** Was `paperize:status` zeigt: Einstellungen und zwei Schalter des Laufs, nichts aus Notizen. */
 export function paperizeCliState(app: PaperizeApp): Record<string, unknown> {
@@ -37,12 +35,6 @@ export function paperizeCliState(app: PaperizeApp): Record<string, unknown> {
     export_running: app.exportRunning,
   };
 }
-
-const shareRefusal = (): CliActionError => new CliActionError(
-  "refused",
-  'the output destination is "Share / open in another app", which opens a dialog of the system',
-  'Change "Output destination" in the settings of the plugin to a place in the vault.',
-);
 
 const emptyRefusal = (note: string): CliActionError => new CliActionError("refused", `${note} has nothing to export: it is empty apart from its properties`);
 
@@ -65,7 +57,7 @@ function asked(app: PaperizeApp, call: CliCall): Asked {
   const file = cliTargetNote(call);
   const settings = { ...app.settings };
   const profile = profileOf(app, settings, call.values.profile);
-  if (app.outputTarget(settings).destination === "share") throw shareRefusal();
+  if (app.outputTarget(settings).destination === "share") throw cliShareRefusal();
   return { file, profile, settings };
 }
 
@@ -75,13 +67,9 @@ async function previewExport(app: PaperizeApp, call: CliCall): Promise<CliOutcom
   const { file, profile, settings } = asked(app, call);
   const plan = await app.planExport(file, settings);
   if (plan.status === "empty") throw emptyRefusal(file.path);
-  if (plan.status === "shared") throw shareRefusal();
+  if (plan.status === "shared") throw cliShareRefusal();
   if (plan.status === "unknown-path") {
-    throw new CliActionError(
-      "refused",
-      "the path in the attachment folder cannot be told without Obsidian creating it: the attachment setting cannot be read, or the folder is missing and Obsidian would rewrite the file name",
-      "Run it with overwrite and without dry-run, create the attachment folder first, or choose another output destination.",
-    );
+    throw cliAttachmentPathRefusal({ run: "Run it with overwrite and without dry-run" });
   }
   return {
     summary: `Would export ${file.path} to ${plan.path} (${plan.replaces ? "replacing the file there" : "no file is there yet"}).`,

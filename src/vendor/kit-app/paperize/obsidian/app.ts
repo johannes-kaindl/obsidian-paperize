@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — der Ablauf (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/main.ts` und `output.ts`): aktive Notiz lesen, Ziel auflösen, bei Bedarf fragen, Fortschritt zeigen, rendern (Desktop-Druck oder Vektor),
 // schreiben. Die Wege selbst sind das Kit-Modul `note-pdf-export`; hier steht, was Paperize darüber legt.
 //
@@ -8,7 +8,7 @@
 //  2. **Fortschritt, Zielwahl, `{version}`-Zählung, Schreiben und Teilen sind die Kit-Bausteine** (`startExportProgress`, `resolveExportPath`, `writeExportOutput`, `shareExport`) statt der Eigenbauten `export-progress.ts` und `writePdf`; der Haltepunkt ist async (Atempause für die Oberfläche).
 //     Der Text des Hinweises ist der des Kits („Exportiere…“), nicht mehr „PDF wird erzeugt…“. Das Schreiben ersetzt eine vorhandene Datei abbruchsicher (`.tmp`, Zurücklesen, `rename`), der Träger kürzte sie zuerst auf null Bytes.
 //  3. **Notizen und Ordner:** das Anlegen des Ordners macht `writeExportOutput` (mehrstufig, `ensureDir`). Im Modus Anhangordner wird Obsidian erst beim Schreiben nach dem Pfad gefragt, weil die Frage den Ordner anlegt: Abbruch oder Renderfehler hinterlassen nichts.
-//  4. **Ein Fristablauf beim Zeichnen ist eine Meldung**, nicht nur eine Konsolenzeile (`renderFindingNotice`): das PDF wird gespeichert, kann aber unvollständig sein.
+//  4. **Ein Fristablauf beim Zeichnen ist eine Meldung**, nicht nur eine Konsolenzeile (`renderFindingNotice`, Wortlaut aus dem Kit): das PDF wird gespeichert, kann aber unvollständig sein.
 //
 // Befehl, Ribbon und CLI (`cli.ts`) rufen denselben Export, `exportNote`: er nimmt die Notiz und gibt das Ergebnis zurück, `exportActive` übersetzt es in die Hinweise der Oberfläche. `planExport` ist sein Probelauf
 // (Ziel und „ersetzt?“), ohne zu rendern, zu schreiben oder den Anhangordner anzulegen (`peekAttachmentPath`).
@@ -22,10 +22,11 @@ import { confirmAction } from "../../../kit-obsidian/confirm";
 import { EXPORT_PROGRESS_STRINGS_DE, EXPORT_PROGRESS_STRINGS_EN, isExportCancelled, startExportProgress, type ExportProgress } from "../../../kit-obsidian/export-progress";
 import { resolveExportPath, writeExportOutput } from "../../../kit-obsidian/export-output";
 import { peekAttachmentPath } from "../../../kit-obsidian/attachment-path";
-import { SHARE_EXPORT_STRINGS_DE, SHARE_EXPORT_STRINGS_EN } from "../../../kit-obsidian/share-export";
+import { shareExportStrings } from "../../../kit-obsidian/share-export";
 import { PrintToPdfError, isDesktopPrintAvailable, printHtmlToPdf } from "../../../kit-obsidian/print-to-pdf";
 import { renderDesktopNotePdf, renderVectorNotePdf, type NotePdfWarn } from "../../../kit-obsidian/note-pdf-export";
 import type { RenderNoteFinding } from "../../../kit-obsidian/render-note";
+import { renderNoteFindingMessage } from "../../../kit-obsidian/render-note-strings";
 import { notePdfTheme } from "../../../kit-obsidian/note-pdf-theme";
 import { EXPORT_THEME_STRINGS_DE, EXPORT_THEME_STRINGS_EN, exportThemeProblemText, type ExportTheme, type ExportThemeProblem } from "../../../kit-obsidian/theme-export";
 import type { CliRegistration } from "../../../kit-obsidian/cli-actions";
@@ -69,11 +70,13 @@ export function buildPdfPlaceholders(): PdfPlaceholders {
   };
 }
 
-/** Der Satz zu einem Befund des Renderers, nach dem im PDF etwas fehlen kann; `null` für alles andere (etwa ein Bild, das sich nicht einbetten ließ). */
+/** Die Befundarten, nach denen im PDF etwas fehlen kann. Alles andere (etwa ein Bild, das sich nicht einbetten ließ) bleibt in der Konsole. */
+const INCOMPLETE_KINDS: ReadonlySet<string> = new Set<RenderNoteFinding["kind"]>(["render-timeout", "render-failed", "not-settled", "mermaid-missing"]);
+
+/** Der Satz zu einem Befund des Renderers (Kit `render-note-strings`, gemeinsam mit den anderen Exportern); `null`, wenn er keine Meldung wert ist. */
 function renderFindingNotice(detail: unknown): string | null {
   const f = detail as RenderNoteFinding | undefined;
-  if (f?.kind === "mermaid-missing") return t("notice.mermaidMissing", f.expected - f.drawn);
-  return f?.kind === "render-timeout" || f?.kind === "render-failed" || f?.kind === "not-settled" ? t("notice.renderIncomplete") : null;
+  return f && INCOMPLETE_KINDS.has(f.kind) ? renderNoteFindingMessage(f, { lang: getLang() === "de" ? "de" : "en" }) : null;
 }
 
 /** Der Satz zu einem Befund; `skipped` steht in den Texten des Plugins, alles andere ist der gemeinsame Wortlaut der Theme-Quelle. */
@@ -112,7 +115,8 @@ export interface SavedPdf {
 /** `skipped`: der Text eines Themes blieb draußen, weil er etwas laden würde. */
 export type ThemeNote = ExportThemeProblem | { kind: "skipped"; label: string };
 
-/** Welche Befunde für den Weg gelten: am Desktop liefert das CSS des Dokuments oder der rohe Theme-Text die Farben, ein fehlendes Wertepaar ist dort keine Meldung. */
+/** Welche Befunde für den Weg gelten: am Desktop liefert das CSS des Dokuments oder der rohe Theme-Text die Farben, ein fehlendes Wertepaar ist dort keine Meldung.
+ *  Nicht über `hasColors` von `readExportTheme`: das Theme wird vor dem Rendern gelesen, der Weg steht erst danach fest, und nach dem Rückfall auf die Vektor-Engine gilt der Befund. */
 function themeNotes(theme: ExportTheme, engine: ExportEngine, skipped: boolean): ThemeNote[] {
   if (engine === "plain") return theme.problems;
   return [...theme.problems.filter((p) => p.kind !== "no-colors"), ...(skipped ? [{ kind: "skipped" as const, label: theme.label }] : [])];
@@ -308,7 +312,7 @@ export class PaperizeApp implements PaperizeSettingsHost {
     const result = await writeExportOutput(this.app, bytes, {
       ...request,
       // Der Kit-Baustein leert den Export-Ordner (eigene PDFs still, Fremdes nur nach Rückfrage), schreibt die Datei und bietet sie dem System an.
-      share: { dir: PAPERIZE_SHARE_DIR, strings: getLang() === "de" ? SHARE_EXPORT_STRINGS_DE : SHARE_EXPORT_STRINGS_EN },
+      share: { dir: PAPERIZE_SHARE_DIR, strings: shareExportStrings(getLang() === "de" ? "de" : "en") },
     });
     if (!result.ok) {
       // `shareExport` hat seine Fehlermeldung schon gezeigt; für den Vault-Weg meldet der Aufrufer.

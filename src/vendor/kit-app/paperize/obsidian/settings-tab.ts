@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.149.0, src/apps/paperize/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.151.0, src/apps/paperize/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — Settings-Tab (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/settings.ts`, Teil Tab; Welle 43: Bereiche über die Kit-Übersicht). Deklarativ: `getSettingDefinitions()` ist die ganze Seite, Obsidian (Floor 1.15.1)
 // zeichnet sie selbst; ein `display()` und der Nachzeichner der klassischen Setting-API sind entfallen (samt einklappbaren Sektionen, die es nur dort gab). Die Seite besteht aus Bereichen (`areas()`, Kit `settingsOverviewDefinitions`): die Fachbereiche des PDF
 // (Seite, Typografie, Inhalt, Umbruch), dann Ablage (Ausgabeziel, Dateinamen-Schema) und Darstellung (Theme, Druckprofil, eigenes CSS, Schrift, Druckgröße). Wer eine Einstellung hinzufügt, ergänzt `areas()`. Die Hilfe-Zeile setzt die Übersicht.
@@ -6,6 +6,7 @@ import { App, Platform, Plugin, PluginSettingTab } from "obsidian";
 import type { SettingControl, SettingDefinitionItem, SettingDefinitionRender } from "obsidian";
 import { getLang, t } from "../../../kit/i18n";
 import { refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
+import { rawSettingItem } from "../../../kit-obsidian/setting-rows";
 import { filenameTemplateSettingDefinition } from "../../../kit-obsidian/filename-template-setting";
 import { outputDestinationSettingDefinitions } from "../../../kit-obsidian/output-destination-setting";
 import { installSettingsOverviewRefresh, settingsOverviewDefinitions, type SettingsArea } from "../../../kit-obsidian/settings-overview";
@@ -16,7 +17,7 @@ import type { ThemeSourceStore } from "../../../kit-obsidian/theme-source-store"
 import { PDF_THEME_FRONTMATTER, pdfThemeStore } from "./theme";
 import { paperizeOutputTarget } from "./output-target";
 import { FILENAME_OPTIONS, FILENAME_SAMPLE } from "../core/output";
-import { DEFAULT_PRINT_SIZE_PT, type PaperizeSettings } from "../core/settings";
+import { DEFAULT_PRINT_SIZE_PT, DEFAULT_SETTINGS, type PaperizeSettings } from "../core/settings";
 
 /** GitHub-Repo-Name, nicht die Plugin-ID (`paperize`). */
 export const PAPERIZE_REPO = "obsidian-paperize";
@@ -67,7 +68,7 @@ export class PaperizeSettingTab extends PluginSettingTab {
       }),
       // Teilen hat keine Datei zum Öffnen. Die Zeile fehlt dann, statt ausgeblendet zu sein (die Definitionen werden bei jedem Zeichnen neu gelesen).
       ...(paperizeOutputTarget(this.app, s).destination !== "share"
-        ? [{ name: t("settings.openAfter.name"), control: { type: "toggle", key: "openAfter" } } as SettingDefinitionItem]
+        ? [rawSettingItem({ name: t("settings.openAfter.name"), control: { type: "toggle", key: "openAfter" } })]
         : []),
       // Vorschau und Export rechnen mit denselben Optionen (`FILENAME_OPTIONS`); das gespeicherte Schema wird nie umgeschrieben.
       filenameTemplateSettingDefinition({
@@ -100,8 +101,9 @@ export class PaperizeSettingTab extends PluginSettingTab {
         { name: t("settings.pageSize.name"), control: { type: "dropdown", key: "pageSize", options: { A4: "A4", Letter: "Letter" } } },
         // Untergrenze 12mm, nicht das theoretische Engine-Minimum: unter ~11mm unterem Rand
         // fallen die Fusszeilen-/Seitenzahl-Zeichnungen mit festem Offset von der Seite.
-        { name: t("settings.margins.name"), control: slider("marginMm", 12, 50, 1, " mm") },
-      ] as unknown as SettingDefinitionItem[]),
+        // 38 Stufen: ein Zahlenfeld statt Schieber (UI-STANDARD §8), Grenzen und Einheit in der Beschreibung; außerhalb speichert Obsidian nichts.
+        { name: t("settings.margins.name"), desc: t("settings.margins.desc"), control: { type: "number", key: "marginMm", min: 12, max: 50, step: 1, defaultValue: DEFAULT_SETTINGS.marginMm } },
+      ].map(rawSettingItem)),
 
       area("type", [
         { name: t("settings.lineHeight.name"), desc: withHint(t("settings.lineHeight.desc")), control: slider("lineHeight", 1.0, 2.0, 0.05) },
@@ -113,7 +115,7 @@ export class PaperizeSettingTab extends PluginSettingTab {
         { name: t("settings.frontmatter.name"), desc: t("settings.frontmatter.desc"), control: { type: "toggle", key: "showFrontmatter" } },
         { name: t("settings.pageNumbers.name"), control: { type: "toggle", key: "pageNumbers" } },
         { name: t("settings.footer.name"), control: { type: "toggle", key: "runningHeaderFooter" } },
-      ] as unknown as SettingDefinitionItem[]),
+      ].map(rawSettingItem)),
 
       area("pagination", [
         { name: t("settings.pagebreak.name"), desc: t("settings.pagebreak.desc"), control: { type: "text", key: "pageBreakMarker" } },
@@ -122,7 +124,7 @@ export class PaperizeSettingTab extends PluginSettingTab {
         { name: t("settings.keepImages.name"), desc: t("settings.keepImages.desc"), control: { type: "toggle", key: "keepImagesTogether" } },
         { name: t("settings.keepCode.name"), desc: t("settings.keepCode.desc"), control: { type: "toggle", key: "keepCodeTogether" } },
         { name: t("settings.orphan.name"), desc: t("settings.orphan.desc"), control: slider("headingKeepWithLines", 0, 10, 1) },
-      ] as unknown as SettingDefinitionItem[]),
+      ].map(rawSettingItem)),
 
       { kind: "storage", items: this.storageRows() },
       {

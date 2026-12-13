@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.149.0"
+      "ref": "0.151.0"
     },
     "code-kit": {
-      "ref": "0.123.0"
+      "ref": "0.124.0"
     }
   },
   "targets": [
@@ -55,7 +55,9 @@
         "filename-policy",
         "fold-case",
         "run-state",
-        "error-message"
+        "error-message",
+        "cli-contract",
+        "is-record"
       ]
     },
     {
@@ -75,7 +77,9 @@
         "filename-template-setting",
         "output-destination-setting",
         "setting-status",
-        "settings-overview"
+        "settings-overview",
+        "cli-export",
+        "setting-rows"
       ],
       "rewrite": [
         [
@@ -168,7 +172,8 @@
         "theme-scan",
         "theme-settings",
         "theme-source-store",
-        "watch-folder"
+        "watch-folder",
+        "render-note-strings"
       ],
       "rewrite": [
         [
@@ -324,7 +329,9 @@
         "folder-scope",
         "num",
         "settings_schema",
-        "regexp-escape"
+        "regexp-escape",
+        "decode-entities",
+        "fnv1a"
       ]
     }
   ]
