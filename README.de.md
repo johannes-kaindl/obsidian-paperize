@@ -105,36 +105,36 @@ Abgelehnt wird außerdem eine Notiz, die außer ihren Eigenschaften leer ist, un
 
 ## Konfiguration
 
-Der Einstellungen-Tab ist in fünf Sektionen gegliedert; **Ausgabe** steht vorn und enthält Ausgabeziel und Dateiname-Schema.
+Der Einstellungen-Tab beginnt mit einer Übersicht aus sechs Bereichen: **Seite**, **Typografie**, **Inhalt**, **Umbruch**, **Ablage** (Ausgabeziel und Dateinamen-Schema) und **Darstellung** (Theme, Druckprofil, eigenes CSS, Schrift). Jeder Bereich öffnet eine eigene Seite.
 
-Obsidian zeichnet die Einstellungen selbst, dadurch findet die Einstellungs-Suche jede Zeile; die Sektionen erscheinen als schlichte Überschriften.
+Obsidian zeichnet die Einstellungen selbst, dadurch findet die Einstellungs-Suche jede Zeile.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-output.png" alt="Die Sektion Ausgabe im Einstellungs-Tab: Theme auf Standard, Themen-Ordner, Druckprofil Schwarz-Weiß, eigenes CSS, Ausgabeziel neben der Notiz und das Feld Dateiname-Schema mit dem Standardwert {title}" width="600">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-all.png" alt="Die Übersicht im Einstellungs-Tab (englische Oberfläche): eine Hilfe-Zeile, darunter die sechs Bereiche Page, Typography, Content, Pagination, Storage und Appearance, jeder mit Kurzbeschreibung" width="600">
 
-<a href="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-all.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/thumbs/settings-all.png" width="380" alt="Der gesamte Einstellungs-Tab mit allen fünf Sektionen in einem Bild: Ausgabe, Seite, Typografie, Inhalt und Umbruch"></a><br><sub>Der ganze Tab, alle fünf Sektionen (Klick für Vollansicht)</sub>
+<img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-output.png" alt="Die Seite Storage der Einstellungen (englische Oberfläche): Ausgabeziel neben der Notiz, der Schalter zum Öffnen nach dem Export und das Dateinamen-Schema mit Vorschau" width="600">
 
-| Sektion | Einstellung | Beschreibung | Standard |
+| Bereich | Einstellung | Beschreibung | Standard |
 | --- | --- | --- | --- |
-| Ausgabe | **Ausgabeziel** | Wohin das PDF geschrieben wird: *neben der Notiz*, *Obsidian-Anhangordner*, *eigener Ordner* oder *Teilen/Öffnen außerhalb des Vaults*. | Neben der Notiz |
-| Ausgabe | **Eigener Ausgabe-Ordner** | Vault-relativer Ordner, mit Ordnervorschlägen beim Tippen. Nur sichtbar, wenn das Ausgabeziel *eigener Ordner* ist. | *(leer)* |
-| Ausgabe | **Theme** | Das Aussehen des PDF: *Standard (wie Obsidian es zeigt)*, das aktive Obsidian-Theme, ein installiertes Theme oder eine Datei aus deinem Themen-Ordner. Eine Notiz kann es mit der Eigenschaft `pdf-theme` (oder `theme`) überschreiben. | Standard |
-| Ausgabe | **Themen-Ordner** | Vault-Ordner mit eigenen Theme-Dateien (`.css`). | *(leer)* |
-| Ausgabe | **Druckprofil** | *Wie am Bildschirm*, *Farbdruck, tintensparend* oder *Schwarz-Weiß-Druck*. | Schwarz-Weiß |
-| Ausgabe | **Eigenes CSS** | Wird hinter das Theme gehängt, nur im am Desktop gedruckten PDF. CSS, das etwas von außen laden würde, bleibt weg. | *(leer)* |
-| Ausgabe | **PDF nach dem Export öffnen (Standard-App)** | Öffnet die gespeicherte Datei in deiner Standard-PDF-App. Im Modus *Teilen/öffnen* ausgeblendet, der immer öffnet oder teilt. | Aus |
-| Ausgabe | **Dateiname-Schema** | Siehe [unten](#dateiname-schema). | `{title}` |
 | Seite | **Seitenmaß** | A4 oder Letter. | A4 |
 | Seite | **Ränder (mm)** | Seitenrand auf allen vier Seiten, 12–50 mm. | 20 mm |
-| Typografie | **Schriftfamilie** | Basis-Schriftart — Sans (Helvetica), Serif (Times) oder Mono (Courier). Nur Adobe-Core-14-Standardschriften, siehe [Schriften](#schriften--die-core-14-grenze) unten. | Sans |
-| Typografie | **Schriftgröße (pt)** | Basis-Textgröße, 6–24 pt. Gilt am iPhone und iPad sowie im einfachen Stil. | 10,5 pt |
 | Typografie | **Zeilenabstand** | Vielfaches der Schriftgröße, 1,0–2,0. Gilt am iPhone und iPad sowie im einfachen Stil. | 1,45 |
 | Typografie | **Maximale Bildbreite (%)** | Anteil der Textbreite, den ein Bild höchstens einnimmt, 25–100 %. | 100 % |
 | Inhalt | **Titel oben** | Druckt den Namen der Notiz als Titel über dem Inhalt. Entfällt, wenn die Notiz schon mit einer eigenen Überschrift beginnt — dann ist die Überschrift der Titel. | An |
 | Inhalt | **Frontmatter als Metadaten-Block zeigen** | Frontmatter erscheint als dezente Metadaten-Liste oben statt als roher YAML-Block. | An |
 | Inhalt | **Seitenzahlen** | Druckt eine Seitenzahl auf jede Seite. | An |
-| Inhalt | **Laufende Fußzeile** | Wiederholt Titel und heutiges Datum in der Fußzeile jeder Seite. | Aus |
+| Inhalt | **Laufende Fußzeile (Titel/Datum)** | Wiederholt Titel und heutiges Datum in der Fußzeile jeder Seite. | Aus |
+| Ablage | **Ausgabeziel** | Wohin das PDF geschrieben wird: *neben der Notiz*, *Obsidian-Anhangordner*, *eigener Ordner* oder *Teilen/Öffnen außerhalb des Vaults*. | Neben der Notiz |
+| Ablage | **Eigener Ordner** | Vault-relativer Ordner, mit Ordnervorschlägen beim Tippen. Nur sichtbar, wenn das Ausgabeziel *eigener Ordner* ist. | *(leer)* |
+| Ablage | **PDF nach dem Export öffnen (Standard-App)** | Öffnet die gespeicherte Datei in deiner Standard-PDF-App. Im Modus *Teilen/öffnen* ausgeblendet, der immer öffnet oder teilt. | Aus |
+| Ablage | **Dateinamen-Schema** | Siehe [unten](#dateiname-schema). | `{title}` |
+| Darstellung | **Theme** | Das Aussehen des PDF: *Standard (wie Obsidian es zeigt)*, das aktive Obsidian-Theme, ein installiertes Theme oder eine Datei aus deinem Themen-Ordner. Eine Notiz kann es mit der Eigenschaft `pdf-theme` (oder `theme`) überschreiben. | Standard |
+| Darstellung | **Themen-Ordner** | Vault-Ordner mit eigenen Theme-Dateien (`.css`). | *(leer)* |
+| Darstellung | **Druckprofil** | *Wie am Bildschirm*, *Farbdruck, tintensparend* oder *Schwarz-Weiß-Druck*. | Schwarz-Weiß |
+| Darstellung | **Eigenes CSS** | Wird hinter das Theme gehängt, nur im am Desktop gedruckten PDF. CSS, das etwas von außen laden würde, bleibt weg. | *(leer)* |
+| Darstellung | **Schriftfamilie** | Basis-Schriftart — Sans (Helvetica), Serif (Times) oder Mono (Courier). Nur Adobe-Core-14-Standardschriften, siehe [Schriften](#schriften--die-core-14-grenze) unten. | Sans |
+| Darstellung | **Druckgröße** | Basis-Textgröße; ohne eigenen Wert gilt die Standardgröße. Gilt am iPhone und iPad sowie im einfachen Stil. | 10,5 pt |
 
-Die Umbruch-Einstellungen (Seitenumbruch-Marker, Tabellen/Bilder/Code zusammenhalten, Überschriften-Waisenschutz) liegen in der Sektion **Umbruch**.
+Die Umbruch-Einstellungen (Seitenumbruch-Marker, Tabellen/Bilder/Code zusammenhalten, Überschriften-Waisenschutz) liegen im Bereich **Umbruch**.
 
 ### Dateiname-Schema
 

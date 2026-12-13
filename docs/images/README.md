@@ -12,8 +12,8 @@ den workspace-weiten Bild-Standard.
 | Datei | Klasse | referenziert von | muss zeigen |
 |---|---|---|---|
 | `hero.png` | hero (820) | README-Kopf, beide Sprachen | Die Notiz im Lesemodus **links**, das daraus erzeugte PDF im Obsidian-PDF-Viewer **rechts**. Das ist das ganze Versprechen in einem Bild: derselbe Inhalt, einmal als Notiz, einmal als Dokument — kein Druckdialog dazwischen. Beide Seiten müssen **denselben** Text zeigen, sonst behauptet das Bild etwas Falsches. |
-| `settings-output.png` | feature (820) | „Configuration" | Die Sektion **Output** im Auslieferungszustand: Theme, Themenordner, Druckprofil, eigenes CSS, Ausgabeziel und das Feld **Filename scheme** mit seinem Hilfetext. Die Gruppe ist höher als das Fenster, das Rezept hebt dafür die Fensterhöhe an. ⚠️ Das *geöffnete* Dropdown mit allen vier Zielen ist nicht aufnehmbar — Obsidians Dropdown ist ein natives `<select>`, seine Liste ein OS-Menü. Grund für genau diesen Ausschnitt: das Ausgabeziel existierte seit 0.1.0 und war in einer flachen 17-Zeilen-Liste unauffindbar — es war kein fehlendes Feature, sondern ein unsichtbares. |
-| `settings-all.png` | detail (380, verlinkt auf Vollauflösung) | „Configuration" | Den gesamten Settings-Tab mit **allen fünf** Sektionsüberschriften in einem Bild. Hoch statt breit, deshalb als klickbare Vorschau mit Bildunterschrift. |
+| `settings-output.png` | feature (820) | „Configuration“ | Die Unterseite **Storage** im Auslieferungszustand: Ausgabeziel, „Open the PDF after export“ und **Filename template** mit Vorschau. ⚠️ Das *geöffnete* Dropdown mit allen vier Zielen ist nicht aufnehmbar — Obsidians Dropdown ist ein natives `<select>`, seine Liste ein OS-Menü. Grund für das eigene Bild: das Ausgabeziel existierte seit 0.1.0 und war in einer flachen Liste unauffindbar. |
+| `settings-all.png` | feature (820) | „Configuration“ | Die **Übersicht** des Settings-Tabs: Hilfe-Zeile und die sechs Bereiche (Page, Typography, Content, Pagination, Storage, Appearance) mit Kurzbeschreibung, ganz im Bild. |
 | `filename-versions.png` | feature (820) | „Filename scheme" | Den Datei-Explorer mit `Quarterly Field Report v1.pdf` **und** `… v2.pdf` neben der Notiz, beide als PDF erkennbar. Ohne das zweite PDF wäre das Bild leer von Aussage: der Punkt ist, dass zweimal exportieren **nicht** überschreibt. (Das Schema-Feld steht nicht mit im Bild — es liegt ab 1.13 in einem eigenen Fenster; `settings-output.png` zeigt es.) |
 | `degradation.png` | feature (820) | „Standard Markdown scope & graceful degradation" | Links die Notiz mit Callout und Formel, rechts das PDF mit den Platzhaltern, **und die Notice mit der Anzahl**. Die Notice ist der Kern: nicht dass etwas vereinfacht wird, sondern dass es **gezählt** wird — stiller Verlust wäre der Defekt (gemessen am 2026-08-04, als Formeln spurlos und ungezählt verschwanden). |
 
@@ -56,10 +56,12 @@ den vorigen Stand — und der Lauf meldet dabei Erfolg.
 
 ## Status
 
-**Alle fünf Motive stehen** (`settings-all.png` seit 2026-09-25, Ursache der falschen Versätze unten). Stand 2026-09-02 waren es vier: `hero.png`, `degradation.png`,
-`filename-versions.png`, `settings-output.png`. Das fünfte ist **nicht misslungen,
-sondern an einer Werkzeuggrenze** — und die Gründe unten sind wertvoller, als die Bilder
-es gewesen wären.
+**Alle fünf Motive stehen**, zuletzt am 2026-12-13 unter Obsidian 1.15.1 neu aufgenommen (`tools/obsidian-cdp/messlauf.sh` mit `RUNNER=shots`, `VAULT`/`SHOTS_VAULT` gleich, `SETUP_BEFEHL='npm run shots -- --setup'`, Lock `--exclusive focus`).
+
+**Schwarzer Streifen unten und rechts (bis 2026-12-13):** `boxOf` gibt 10 px Luft um das Element; liegt es am Fensterrand, reicht der Ausschnitt darüber hinaus, und `captureBeyondViewport` liefert dort Schwarz. `imFenster` in `scripts/shots.ts` kappt den Ausschnitt an `window.innerWidth/innerHeight`.
+
+Die beiden Settings-Motive zeigen seit der Einstellungs-Übersicht (0.10.0) die Übersicht und eine Unterseite; das frühere Stapeln der überlangen Seite in Kacheln ist entfallen. Die Abschnitte unten sind die Geschichte älterer Aufnahmen.
+
 
 ### `degradation.png` — erst blockiert, dann erledigt
 

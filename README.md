@@ -108,36 +108,36 @@ It is also refused for a note that is empty apart from its properties, and while
 
 ## Configuration
 
-The Settings tab is grouped into five sections; **Output** comes first and holds the destination and the filename scheme.
+The settings tab opens with an overview of six areas: **Page**, **Typography**, **Content**, **Pagination**, **Storage** (output destination and filename template) and **Appearance** (theme, print profile, custom CSS, font). Each area opens as its own page.
 
-Obsidian renders the settings itself, so every row is findable through the settings search; the sections appear as plain headings.
+Obsidian renders the settings itself, so every row is findable through the settings search.
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-output.png" alt="The Output section of the settings tab: theme set to Standard, themes folder, print profile in black and white, custom CSS, output destination next to the note, and the filename scheme field showing the default {title}" width="600">
+<img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-all.png" alt="The overview of the settings tab: a help row, then the six areas Page, Typography, Content, Pagination, Storage and Appearance, each with a short description" width="600">
 
-<a href="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-all.png"><img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/thumbs/settings-all.png" width="380" alt="The whole settings tab with all five sections in one picture: Output, Page, Typography, Content and Pagination"></a><br><sub>The whole tab, all five sections (click for full size)</sub>
+<img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/settings-output.png" alt="The Storage page of the settings: output destination next to the note, the switch to open the PDF after export, and the filename template with its preview" width="600">
 
-| Section | Setting | Description | Default |
+| Area | Setting | Description | Default |
 | --- | --- | --- | --- |
-| Output | **Theme** | The look of the PDF: *Standard (as Obsidian shows it)*, the active Obsidian theme, an installed theme or a file from your themes folder. A note can override it with the property `pdf-theme` (or `theme`). | Standard |
-| Output | **Themes folder** | Vault folder with your own theme files (`.css`). | *(empty)* |
-| Output | **Print profile** | *Like on screen*, *Print in color, saving ink* or *Print in black and white*. | Black and white |
-| Output | **Custom CSS** | Added after the theme, in the PDF printed on the desktop only. CSS that would load something from outside is left out. | *(empty)* |
-| Output | **Output destination** | Where the PDF is written: *next to the note*, *Obsidian attachment folder*, *custom folder*, or *share/open out of the vault*. | Next to the note |
-| Output | **Custom output folder** | Vault-relative folder, with folder suggestions as you type. Only shown when the destination is *custom folder*. | *(empty)* |
-| Output | **Open the PDF after export (default app)** | Opens the saved file in your default PDF app. Hidden in the *share/open* mode, which always opens or shares. | Off |
-| Output | **Filename scheme** | See [below](#filename-scheme). | `{title}` |
 | Page | **Page size** | A4 or Letter. | A4 |
 | Page | **Margins (mm)** | Page margin on all four sides, 12–50 mm. | 20 mm |
-| Typography | **Font family** | Body typeface — Sans (Helvetica), Serif (Times), or Mono (Courier). Adobe Core-14 standard fonts only, see [Fonts](#fonts--the-core-14-limitation) below. Applies on iPhone and iPad and to the plain style; on desktop the font comes from the theme. | Sans |
-| Typography | **Font size (pt)** | Base body text size, 6–24 pt. Applies on iPhone and iPad and to the plain style. | 10.5 pt |
 | Typography | **Line height** | Multiple of the font size, 1.0–2.0. Applies on iPhone and iPad and to the plain style. | 1.45 |
 | Typography | **Maximum image width (%)** | Share of the text width an image may occupy at most, 25–100 %. | 100 % |
 | Content | **Title on top** | Print the note's name as a title above the content. Skipped when the note already starts with its own heading — the heading is the title then. | On |
 | Content | **Show frontmatter as a metadata block** | Frontmatter appears as a subtle metadata list at the top instead of a raw YAML block. | On |
 | Content | **Page numbers** | Print a page number on every page. | On |
-| Content | **Running footer** | Repeat the title and today's date in the page footer. | Off |
+| Content | **Running footer (title/date)** | Repeat the title and today's date in the page footer. | Off |
+| Storage | **Output destination** | Where the PDF is written: *next to the note*, *Obsidian attachment folder*, *custom folder*, or *share/open out of the vault*. | Next to the note |
+| Storage | **Custom folder** | Vault-relative folder, with folder suggestions as you type. Only shown when the destination is *custom folder*. | *(empty)* |
+| Storage | **Open the PDF after export (default app)** | Opens the saved file in your default PDF app. Hidden in the *share/open* mode, which always opens or shares. | Off |
+| Storage | **Filename template** | See [below](#filename-scheme). | `{title}` |
+| Appearance | **Theme** | The look of the PDF: *Standard (as Obsidian shows it)*, the active Obsidian theme, an installed theme or a file from your themes folder. A note can override it with the property `pdf-theme` (or `theme`). | Standard |
+| Appearance | **Themes folder** | Vault folder with your own theme files (`.css`). | *(empty)* |
+| Appearance | **Print profile** | *Like on screen*, *Print in color, saving ink* or *Print in black and white*. | Black and white |
+| Appearance | **Custom CSS** | Added after the theme, in the PDF printed on the desktop only. CSS that would load something from outside is left out. | *(empty)* |
+| Appearance | **Font family** | Body typeface — Sans (Helvetica), Serif (Times), or Mono (Courier). Adobe Core-14 standard fonts only, see [Fonts](#fonts--the-core-14-limitation) below. Applies on iPhone and iPad and to the plain style; on desktop the font comes from the theme. | Sans |
+| Appearance | **Print size** | Base body text size; without a value of your own the standard size applies. Applies on iPhone and iPad and to the plain style. | 10.5 pt |
 
-Pagination settings (page-break marker, keeping tables/images/code together, heading orphan control) live in the **Pagination** section.
+Pagination settings (page-break marker, keeping tables/images/code together, heading orphan control) live in the **Pagination** area.
 
 ### Filename scheme
 

@@ -74,9 +74,12 @@ import {
   bereiteInstanzVor,
   clearNotices,
   closeExtraLeaves,
+  oeffneBereich,
+  oeffnePluginEinstellungen,
   openExisting,
   pollUntil,
   schliesseEinstellungen,
+  zurUebersicht,
   setAppConfig,
   setPluginSetting,
 } from '../../tools/obsidian-cdp/cdp.js';
@@ -164,38 +167,6 @@ async function schliesseLeereBlaetter(cdp: Cdp): Promise<number> {
   `));
 }
 
-/** Auf den gezeichneten Settings-Tab WARTEN, statt ihn sofort zu messen.
- *
- *  Der erste Anlauf maß direkt nach dem Attach und bekam nichts — und meldete das als
- *  „Zustand kam nicht zustande", was überallhin zeigt außer auf die Ursache. Eine separate
- *  Messung Sekundenbruchteile später fand denselben Tab vollständig: 5 Gruppen, Container
- *  675x670. Der Fehlschlag war eine Wartefrage, und die Meldung sagte das nicht.
- *
- *  Gewartet wird auf Gruppen mit **Ausdehnung**, nicht auf ihre Existenz: Obsidian legt das
- *  DOM des Tabs an, bevor es es einblendet, und ein Vergleich gegen ein 0x0-Element wäre
- *  grün, während im Bild nichts steht. */
-async function settingsTabBereit(cdp: Cdp): Promise<boolean> {
-  const da = await pollUntil<boolean>(cdp, `
-    const g = [...document.querySelectorAll(".setting-group")]
-      .filter((e) => e.getBoundingClientRect().height > 1);
-    return g.length >= 5;
-  `, 15_000, 300);
-  if (!da) {
-    const lage = await cdp.evaluate<string>(`
-      const c = document.querySelector(".vertical-tab-content");
-      return JSON.stringify({
-        sichtbar: document.visibilityState,
-        container: c ? Math.round(c.getBoundingClientRect().height) : null,
-        gruppen: document.querySelectorAll(".setting-group").length,
-        zeilen: document.querySelectorAll(".setting-item").length,
-        aktiverTab: (document.querySelector(".vertical-tab-nav-item.is-active")?.textContent ?? "").trim(),
-      });
-    `);
-    console.log(`      · Settings-Tab nicht gezeichnet — ${lage}`);
-  }
-  return Boolean(da);
-}
-
 /** Notiz links, erzeugtes PDF rechts. Das Kernbild dieses Plugins.
  *
  *  Gewartet wird auf eine **gezeichnete PDF-Seite**, nicht auf das geöffnete Blatt:
@@ -238,121 +209,48 @@ async function splitNotizUndPdf(cdp: Cdp, notiz: string, pdf: string): Promise<b
   return Boolean(gezeichnet);
 }
 
-/** Ausschnitt über beide Blätter des Hauptbereichs — ohne Sidebars, mit etwas Luft. */
-async function hauptbereich(cdp: Cdp): Promise<Rect | null> {
-  return boxOf(cdp, '.workspace-split.mod-root', PADDING);
+/** `boxOf` mit Luft, aber nie über den Fensterrand: `capture` nimmt mit `captureBeyondViewport` auf, und was jenseits des Fensters
+ *  liegt, ist unter Obsidian 1.15.1 ein schwarzer Streifen unten und rechts (Welle 40: drei Motive). */
+async function imFenster(cdp: Cdp, selector: string): Promise<Rect | null> {
+  const box = await boxOf(cdp, selector, PADDING);
+  if (!box) return null;
+  const fenster = await cdp.evaluate<{ b: number; h: number }>('return { b: window.innerWidth, h: window.innerHeight };');
+  return { x: box.x, y: box.y, width: Math.min(box.width, fenster.b - box.x), height: Math.min(box.height, fenster.h - box.y) };
 }
 
-/**
- * Einen Ausschnitt aufnehmen, der **höher ist als jedes Fenster** — in Kacheln, im
- * Renderer zusammengesetzt.
- *
- * Warum es diesen Umweg braucht, mit drei gemessenen Sackgassen davor: Obsidians
- * Settings-Tab ist 1754 px hoch, der Bildschirm gibt 949 her. Es half **nicht**,
- * (a) den Viewport zu emulieren (`withMetrics` vergrößert die Fläche nicht, die gezeichnet
- * wird), (b) hineinzuzoomen (`webFrame.setZoomLevel(-4)` verkleinert das Layout, ändert
- * aber nichts am Compositing-Surface) und (c) den Scroll-Container per DOM aufzuklappen,
- * obwohl `capture()` `captureBeyondViewport: true` setzt. Alle drei ergaben dasselbe Bild:
- * die obere Fensterhöhe mit Inhalt, darunter Schwarz. Der harte Grund ist Electron — die
- * gezeichnete Fläche eines BrowserWindow IST das Fenster.
- *
- * Also: scrollen, mehrfach aufnehmen, stapeln. Der Versatz kommt aus dem **tatsächlichen**
- * `scrollTop` nach jedem Schritt, nicht aus dem angeforderten: die letzte Kachel wird von
- * Chromium gekappt und überlappt die vorige, und wer die angeforderte Position verrechnet,
- * bekommt ein Bild mit einem doppelt gezeichneten Streifen in der Mitte.
- */
-async function langerAusschnitt(cdp: Cdp, selector: string): Promise<Buffer | null> {
-  const mass = await cdp.evaluate<{ sichtbar: number; gesamt: number } | null>(`
-    const c = document.querySelector(${JSON.stringify(selector)});
-    if (!c) return null;
-    c.scrollTop = 0;
-    await new Promise((r) => setTimeout(r, 300));
-    return { sichtbar: c.clientHeight, gesamt: c.scrollHeight };
+/** Ausschnitt über beide Blätter des Hauptbereichs — ohne Sidebars, mit etwas Luft. */
+async function hauptbereich(cdp: Cdp): Promise<Rect | null> {
+  return imFenster(cdp, '.workspace-split.mod-root');
+}
+
+/** Ausschnitt der offenen Einstellungsseite: von ihrem Titel bis zur letzten gezeichneten Zeile. Der Container reicht bis zum
+ *  Fensterrand, ein Ausschnitt auf ihn wäre unten leer. `null`, wenn die Seite nicht ins Fenster passt (dann fehlte unten Inhalt). */
+async function seitenAusschnitt(cdp: Cdp): Promise<Rect | null> {
+  const mass = await cdp.evaluate<{ x: number; y: number; rechts: number; unten: number; b: number; h: number } | null>(`
+    await new Promise((r) => setTimeout(r, 600));
+    const wurzel = document.querySelector(".modal.mod-settings") ?? document.body;
+    const sichtbar = (e) => e.getClientRects().length > 0;
+    const seite = [...wurzel.querySelectorAll(".vertical-tab-content")].filter(sichtbar).pop();
+    if (!seite) return null;
+    const zeilen = [...seite.querySelectorAll(".setting-item")].filter(sichtbar).map((e) => e.getBoundingClientRect());
+    if (!zeilen.length) return null;
+    const rahmen = seite.getBoundingClientRect();
+    const titel = [...wurzel.querySelectorAll(".setting-page-title")].filter(sichtbar).pop()?.getBoundingClientRect();
+    const karten = [...seite.querySelectorAll(".setting-items, .setting-group")].filter(sichtbar).map((e) => e.getBoundingClientRect());
+    return {
+      x: rahmen.left, rechts: rahmen.right,
+      y: Math.min(titel ? titel.top : rahmen.top, ...zeilen.map((r) => r.top)),
+      unten: Math.max(...zeilen.map((r) => r.bottom), ...karten.map((r) => r.bottom)),
+      b: window.innerWidth, h: window.innerHeight,
+    };
   `);
-  if (!mass) {
-    console.log(`      · kein Element für "${selector}" — Ausschnitt nicht bestimmbar`);
+  if (!mass) return null;
+  if (mass.unten > mass.h) {
+    console.log(`      · die Seite endet bei ${Math.round(mass.unten)} px, das Fenster bei ${mass.h} px — nicht ganz im Bild`);
     return null;
   }
-  console.log(`      · ${mass.gesamt} px Inhalt in ${mass.sichtbar} px Fenster — stapele`);
-  const kacheln = Math.max(1, Math.ceil(mass.gesamt / mass.sichtbar));
-  const teile: { b64: string; versatz: number }[] = [];
-  let boxBreite = 0;
-
-  // Der Versatz kommt aus der GEMESSENEN Position eines Ankerelements, nicht aus `scrollTop`.
-  //
-  // Warum: die erste Fassung rechnete mit dem `scrollTop`, den der Container nach dem Setzen
-  // meldete — und stapelte trotzdem versetzt; im Ergebnis fehlten ganze Einstellungszeilen,
-  // während unter „Page" die Zeilen von „Typography" standen. Der gemeldete Wert war dabei
-  // nicht falsch, er war nur der falsche Bezugspunkt: zwischen „Container hat gescrollt" und
-  // „der Inhalt steht an dieser Stelle" liegt alles, was Obsidian intern nachkorrigiert.
-  //
-  // Ein Anker beantwortet die Frage direkt: dasselbe Element wird in jeder Kachel gesucht,
-  // und die Differenz seiner Bildschirmposition IST der Versatz. Genommen wird die ERSTE
-  // Gruppe, weil sie in jeder Kachel im DOM liegt (auch außerhalb des sichtbaren Bereichs —
-  // `getBoundingClientRect` liefert dann negative Werte, und genau die werden gebraucht).
-  for (let i = 0; i < kacheln; i++) {
-    const pos = await cdp.evaluate<{ ankerY: number; box: Rect } | null>(`
-      const c = document.querySelector(${JSON.stringify(selector)});
-      if (!c) return null;
-      // Weiches Scrollen abschalten, sonst misst man während der Animation.
-      c.style.scrollBehavior = "auto";
-      c.scrollTop = ${i} * ${mass.sichtbar};
-      await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
-      await new Promise((r) => setTimeout(r, 400));
-      const anker = c.querySelector(".setting-group");
-      if (!anker) return null;
-      const r = c.getBoundingClientRect();
-      return {
-        ankerY: anker.getBoundingClientRect().top,
-        box: { x: r.x, y: r.y, width: r.width, height: r.height },
-      };
-    `);
-    if (!pos) {
-      console.log(`      · Kachel ${i}: Anker (.setting-group) nicht gefunden`);
-      return null;
-    }
-    const png = await capture(cdp, pos.box, 2);
-    boxBreite = pos.box.width;
-    teile.push({ b64: png.toString('base64'), versatz: pos.ankerY });
-  }
-
-  // Die Anker-Position ist absteigend (der Anker wandert beim Scrollen nach oben, ins
-  // Negative). Der Versatz einer Kachel gegenüber der ersten ist also die DIFFERENZ —
-  // positiv, weil er nach unten zeigt.
-  const basis = teile[0]?.versatz ?? 0;
-  for (const t of teile) t.versatz = basis - t.versatz;
-  console.log(`      · Versätze aus Anker: ${teile.map((t) => Math.round(t.versatz)).join(', ')} px`);
-
-  // Zusammensetzen im Renderer: dort liegt der einzige Canvas, den die Brücke ohnehin
-  // benutzt (`scaleTo`). Eine Bildbibliothek auf der Node-Seite wäre eine Abhängigkeit
-  // für dreißig Zeilen.
-  const b64 = await cdp.evaluate<string>(`
-    const teile = ${JSON.stringify(teile)};
-    const bilder = await Promise.all(teile.map((t) => new Promise((ok, fail) => {
-      const im = new Image();
-      im.onload = () => ok(im);
-      im.onerror = () => fail(new Error("Kachel nicht ladbar"));
-      im.src = "data:image/png;base64," + t.b64;
-    })));
-    const breite = bilder[0].width;
-    // Der Massstab ist GEMESSEN (Pixelbreite der Kachel / CSS-Breite der Box), nicht
-    // angenommen: capture mit scale 2 liefert auf einem Retina-Display 4 Pixel je CSS-Pixel
-    // (Geraete-Skalierung 2 mal clip.scale 2), und ein festes dpr = 2 legte die Kacheln
-    // dann nur halb so weit auseinander — sie ueberlappten, ganze Zeilen fehlten (gemessen
-    // 2026-09-25; die Versaetze selbst waren immer richtig, siehe Task settings-all.png).
-    const dpr = breite / ${boxBreite};
-    const gesamt = Math.round(${mass.gesamt} * dpr);
-    const cv = document.createElement("canvas");
-    cv.width = breite;
-    cv.height = gesamt;
-    const ctx = cv.getContext("2d");
-    for (let i = 0; i < bilder.length; i++) {
-      const y = Math.round(teile[i].versatz * dpr);
-      ctx.drawImage(bilder[i], 0, y);
-    }
-    return cv.toDataURL("image/png").split(",")[1];
-  `);
-  return Buffer.from(b64, 'base64');
+  const y = Math.max(0, mass.y - 2 * PADDING);
+  return { x: mass.x, y, width: Math.min(mass.rechts, mass.b) - mass.x, height: Math.min(mass.unten + 2 * PADDING, mass.h) - y };
 }
 
 /* ------------------------------------------------------------------ Rezept */
@@ -423,6 +321,19 @@ const SHOTS: Shot[] = [
       );
       if (!notice) console.log('      · keine Vereinfachungs-Notice erschienen');
       else console.log(`      · Notice: ${notice}`);
+      // Das abbruchsichere Ersetzen (Kit `replaceFileSafely`) tauscht die Datei unter dem offenen PDF-Blatt aus; es steht danach ohne Datei da („No file“,
+      // gesehen 2026-12-13). Also wieder öffnen und auf die gezeichnete Seite warten, solange die Notice noch steht.
+      await cdp.evaluate(`
+        const file = app.vault.getAbstractFileByPath(${JSON.stringify(PDF_DEGRADATION)});
+        const leaf = app.workspace.getLeavesOfType("pdf")[0] ?? app.workspace.getLeavesOfType("empty")[0];
+        if (file && leaf) await leaf.openFile(file);
+        return Boolean(file && leaf);
+      `);
+      const wieder = await pollUntil<boolean>(cdp, `
+        return [...document.querySelectorAll("canvas")].filter((c) => c.width > 50 && c.getBoundingClientRect().width > 50).length > 0;
+      `, 10_000, 200);
+      if (!wieder) { console.log('      · PDF nach dem Ersetzen nicht wieder gezeichnet'); return null; }
+      await new Promise((r) => setTimeout(r, 400));
       return hauptbereich(cdp);
     },
   },
@@ -447,50 +358,28 @@ const SHOTS: Shot[] = [
       if (!(await splitNotizUndPdf(cdp, NOTIZ, PDF_V2))) return null;
       await clearNotices(cdp);
       // Mit der linken Seitenleiste, sonst fehlt der Explorer im Bild.
-      return boxOf(cdp, '.workspace', PADDING);
+      return imFenster(cdp, '.workspace');
     },
   },
   {
     name: 'settings-output.png',
     klasse: 'feature',
     imSettingsFenster: true,
+    // Die Unterseite „Storage“: Ausgabeziel, „PDF öffnen“ und das Dateinamen-Schema mit Vorschau. Das Ausgabeziel gab es seit
+    // 0.1.0 und war in einer flachen Liste unauffindbar — deshalb hat es ein eigenes Bild.
     async run(cdp) {
-      if (!(await settingsTabBereit(cdp))) return null;
-      // Die erste Gruppe IST „Output" — `SECTIONS` in der Kit-App (src/vendor/kit-app/paperize/core/settings.ts) führt sie
-      // zuerst, und das ist kein Zufall, sondern die Lehre aus 0.3.0: das Ausgabeziel gab
-      // es seit 0.1.0 und war in einer flachen Liste unauffindbar.
-      // Vor „Output" steht seit der Hilfe-Zeile (UI-STANDARD §8) eine eigene Gruppe: die erste Gruppe
-      // ist die Hilfe, nicht Output (das Bild zeigte nur die Hilfe-Zeile, gemessen 2026-10-14).
-      // Gewählt wird deshalb die Gruppe, deren Überschrift „Output" heißt.
-      await cdp.evaluate(`
-        const gruppen = [...document.querySelectorAll(".setting-group")];
-        const ziel = gruppen.find((g) => /^\\s*Output\\s*/.test(g.textContent || ""));
-        if (ziel) ziel.setAttribute("data-shot", "output");
-        return Boolean(ziel);
-      `);
-      // Seit der Theme-Quelle ist die Gruppe höher als das Einstellungen-Fenster; ein Ausschnitt darüber hinaus kommt schwarz (gemessen 2026-12-05).
-      // Deshalb für diese Aufnahme die Fensterhöhe anheben (wie der Einstellungs-Shot von epub-exporter).
-      const breite = await cdp.evaluate<number>('return window.innerWidth;');
-      await cdp.send('Emulation.setDeviceMetricsOverride', { width: breite, height: 2000, deviceScaleFactor: 1, mobile: false });
-      await new Promise((r) => setTimeout(r, 600));
-      const box = (await boxOf(cdp, '.setting-group[data-shot="output"]', PADDING)) ?? (await boxOf(cdp, '.vertical-tab-content', PADDING));
-      if (!box) return null;
-      const png = await capture(cdp, box, 2);
-      await cdp.send('Emulation.clearDeviceMetricsOverride', {});
-      return { png };
+      await oeffneBereich(cdp, 'Storage');
+      return seitenAusschnitt(cdp);
     },
   },
   {
     name: 'settings-all.png',
-    klasse: 'detail',
+    klasse: 'feature',
     imSettingsFenster: true,
+    // Die Übersicht: Hilfe-Zeile und die sechs Bereiche, jeder mit Kurzbeschreibung.
     async run(cdp) {
-      if (!(await settingsTabBereit(cdp))) return null;
-      // Der ganze Tab ist höher als jedes Fenster (1754 px Inhalt, 949 px Bildschirm), also
-      // in Kacheln aufnehmen und stapeln. Warum nicht anders — drei gemessene Sackgassen
-      // stehen im Kopf von `langerAusschnitt`.
-      const png = await langerAusschnitt(cdp, '.vertical-tab-content');
-      return png ? { png } : null;
+      await zurUebersicht(cdp);
+      return seitenAusschnitt(cdp);
     },
   },
 ];
@@ -500,42 +389,6 @@ const SHOTS: Shot[] = [
 function flag(name: string): string | undefined {
   const i = argv.indexOf(name);
   return i === -1 ? undefined : argv[i + 1];
-}
-
-/** Das Einstellungen-Fenster öffnen und dorthin verbinden.
- *
- *  Ab Obsidian 1.13 sind die Einstellungen ein **eigenes Fenster** mit URL `about:blank`;
- *  darunter ein Modal im Hauptfenster. Beide Fälle offenhalten und aus der **Sache**
- *  ableiten, welcher vorliegt — nie über den Fenstertitel, der ist lokalisiert. */
-async function settingsVerbinden(cdp: Cdp, port: number): Promise<{ ziel: Cdp; eigenes: boolean }> {
-  // Auslieferungszustand HERSTELLEN, bevor der Tab gezeichnet wird — und zwar im
-  // Hauptfenster, wo `app.plugins` lebt. Die Settings-Motive bekommen später das
-  // Settings-Fenster als Ziel und kämen dort gar nicht mehr an die Einstellungen heran.
-  //
-  // Warum das nötig ist: `data.json` überlebt den Obsidian-Neustart. Die erste Fassung von
-  // `settings-output.png` zeigte deshalb `{title} v{version}` — den Wert, den das Motiv
-  // `filename-versions` zwei Läufe vorher gesetzt hatte. Ein Bild, das eine Einstellung
-  // zeigt, die so nie ausgeliefert wird, behauptet etwas Falsches über das Plugin, und
-  // kein Check der Welt merkt es.
-  await grundzustand(cdp);
-  await cdp.evaluate(`
-    app.setting.open();
-    app.setting.openTabById(${JSON.stringify(PLUGIN_ID)});
-    await new Promise((r) => setTimeout(r, 900));
-    return true;
-  `);
-  const imHauptfenster = await cdp.evaluate<boolean>(
-    'return Boolean(document.querySelector(".modal.mod-settings .vertical-tab-content"));',
-  );
-  if (imHauptfenster) return { ziel: cdp, eigenes: false };
-  const settings = await attachTo('settings', port);
-  if (!settings) {
-    throw new Error(
-      'Einstellungen weder als Modal im Hauptfenster noch als eigenes Fenster gefunden.\n' +
-      'Beides ist möglich (1.13 trennt sie ab) — hier war keines von beiden da.',
-    );
-  }
-  return { ziel: settings, eigenes: true };
 }
 
 async function main(): Promise<void> {
@@ -634,7 +487,7 @@ async function main(): Promise<void> {
   }
   await setWindowSize(cdp, FENSTER_BREITE, FENSTER_HOEHE);
 
-  let settingsCdp: Cdp | null = null;
+  let einstellungen: Awaited<ReturnType<typeof oeffnePluginEinstellungen>> | null = null;
   const geplant = SHOTS.filter((s) => !nur || s.name === nur || s.name === `${nur}.png`);
   if (!geplant.length) throw new Error(`Kein Motiv namens "${nur}". --list zeigt den Vertrag.`);
 
@@ -644,17 +497,18 @@ async function main(): Promise<void> {
       console.log(`  ${shot.name} …`);
       let ziel = cdp;
       if (shot.imSettingsFenster) {
-        if (!settingsCdp) {
-          const s = await settingsVerbinden(cdp, port);
-          settingsCdp = s.ziel;
-          console.log(`      · Einstellungen ${s.eigenes ? 'als eigenes Fenster' : 'als Modal im Hauptfenster'}`);
+        if (!einstellungen) {
+          // Auslieferungszustand HERSTELLEN, bevor der Tab gezeichnet wird: ein Bild, das einen vom Treiber gesetzten
+          // Wert zeigt, behauptet etwas Falsches über das Plugin.
+          await grundzustand(cdp);
+          einstellungen = await oeffnePluginEinstellungen(cdp, PLUGIN_ID);
+          console.log(`      · Einstellungen ${einstellungen.eigenesFenster ? 'als eigenes Fenster' : 'als Modal im Hauptfenster'}`);
         }
-        ziel = settingsCdp;
-      } else if (settingsCdp) {
+        ziel = einstellungen.sicht;
+      } else if (einstellungen) {
         // Zurück ins Hauptfenster, sonst misst der nächste Shot im falschen Dokument.
-        await schliesseEinstellungen(cdp);
-        if (settingsCdp !== cdp) settingsCdp.close();
-        settingsCdp = null;
+        await einstellungen.schliessen();
+        einstellungen = null;
       }
 
       const box = await shot.run(ziel);
@@ -673,7 +527,7 @@ async function main(): Promise<void> {
       console.log(`      ✓ ${hinweis}`);
     }
   } finally {
-    if (settingsCdp && settingsCdp !== cdp) settingsCdp.close();
+    try { await einstellungen?.schliessen(); } catch { /* Fenster evtl. schon zu */ }
     try { await schliesseEinstellungen(cdp); } catch { /* Fenster evtl. schon zu */ }
     cdp.close();
   }

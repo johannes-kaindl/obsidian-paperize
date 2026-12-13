@@ -105,7 +105,7 @@ const PUNKTE = [
   'G3 nie antwortender Bild-Host: PDF entsteht mit Platzhalter, kein Hänger',
   'F1 getSettingDefinitions liefert die sechs Bereiche als Unterseiten',
   'F2 alle Einstellungen sind über die Definitionen erreichbar, jede in ihrem Bereich',
-  'F3 begrenzte Zahlenwerte sind Slider, keine Textfelder',
+  'F3 schmale Zahlenbereiche sind Slider, der Rand (38 Stufen) ist ein Zahlenfeld mit den Grenzen 12 bis 50',
   'F4 der Tab zeigt die Übersicht mit sechs Bereichen',
   'F5 jede Unterseite zeichnet genau die Zeilen ihres Bereichs',
   'F6 die Hilfe-Zeile steht als erste Zeile oben im Settings-Tab',
@@ -756,9 +756,8 @@ const EINSTELLUNGEN: ReadonlyArray<readonly [bereich: string, zeilen: readonly s
   ['Appearance', ['Theme', 'Themes folder', 'Print profile', 'Custom CSS', 'Font family', 'Print size']],
 ];
 
-/** Begrenzte Zahlenwerte: jede dieser Zeilen muss gezeichnet einen Regler tragen. */
+/** Begrenzte Zahlenwerte bis etwa 20 Stufen: jede dieser Zeilen muss gezeichnet einen Regler tragen. */
 const REGLER: ReadonlyArray<readonly [bereich: string, zeile: string]> = [
-  ['Page', 'Margins (mm)'],
   ['Typography', 'Line height'],
   ['Typography', 'Maximum image width (%)'],
   ['Pagination', 'Heading orphan control (lines)'],
@@ -767,7 +766,7 @@ const REGLER: ReadonlyArray<readonly [bereich: string, zeile: string]> = [
 
 const F1 = 'F1 getSettingDefinitions liefert die sechs Bereiche als Unterseiten';
 const F2 = 'F2 alle Einstellungen sind über die Definitionen erreichbar, jede in ihrem Bereich';
-const F3 = 'F3 begrenzte Zahlenwerte sind Slider, keine Textfelder';
+const F3 = 'F3 schmale Zahlenbereiche sind Slider, der Rand (38 Stufen) ist ein Zahlenfeld mit den Grenzen 12 bis 50';
 const F4 = 'F4 der Tab zeigt die Übersicht mit sechs Bereichen';
 const F5 = 'F5 jede Unterseite zeichnet genau die Zeilen ihres Bereichs';
 const F6 = 'F6 die Hilfe-Zeile steht als erste Zeile oben im Settings-Tab';
@@ -873,9 +872,8 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
       const anzahl = [...unterseiten.values()].reduce((n, z) => n + z.length, 0);
       return [diff === '' && anzahl === gesamt, diff || `${anzahl} gezeichnete Zeilen auf ${unterseiten.size} Unterseiten (Soll ${gesamt})`];
     });
-    // Begrenzte Zahlenwerte gehören in einen Slider: ein Textfeld mit if-Guard verwirft eine
-    // Eingabe außerhalb der Grenzen STILL — nichts gespeichert, nichts gemeldet, das Feld
-    // zeigt weiter den getippten Wert. Die Anzeige lügt.
+    // Bis etwa 20 Stufen ein Slider, darüber ein Zahlenfeld (UI-STANDARD §8). Das Zahlenfeld speichert außerhalb der Grenzen
+    // nichts; deshalb stehen die Grenzen in der Beschreibung.
     await pruefe(F3, async () => {
       const ohne: string[] = [];
       for (const [bereich, zeile] of REGLER) {
@@ -883,7 +881,14 @@ async function pruefeSettings(cdp: Cdp): Promise<void> {
         const da = await e.sicht.evaluate<boolean>(`return Boolean(${zeilenAusdruck(zeile)}?.querySelector('input[type="range"]'));`);
         if (!da) ohne.push(`${bereich} › ${zeile}`);
       }
-      return [ohne.length === 0, ohne.length ? `ohne Regler: ${ohne.join(', ')}` : `${REGLER.length} Zeilen mit Regler: ${REGLER.map(([, z]) => z).join(' · ')}`];
+      await oeffneBereich(e.sicht, 'Page');
+      const rand = await e.sicht.evaluate<string>(`
+        const z = ${zeilenAusdruck('Margins (mm)')};
+        const i = z?.querySelector('input[type="number"]');
+        return i ? [i.getAttribute("min"), i.getAttribute("max"), z.querySelector(".setting-item-description")?.textContent ?? ""].join("|") : "kein Zahlenfeld";
+      `);
+      const randOk = rand.startsWith('12|50|') && rand.includes('12 to 50 mm');
+      return [ohne.length === 0 && randOk, `${ohne.length ? `ohne Regler: ${ohne.join(', ')}` : `${REGLER.length} Zeilen mit Regler`} · Rand: ${rand}`];
     });
     // F7 — die Zeilen selbst (ihre Wirkung messen M9 und TQ1 bis TQ10 der Druck-Matrix). Die Druckprofil-Zeile ist eine
     // render-Zeile: ihre Optionen stehen nur im gezeichneten Dropdown.
