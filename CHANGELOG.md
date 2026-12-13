@@ -8,6 +8,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 - Paperize: the page margin is now a number field (12 to 50 mm), the default print size stays on one line on phones, and the notices about content that may be missing in the PDF use the same wording as the other exporters.
 
+### Fixed
+
+- The plain-style PDF draws an image at the width given in its wikilink, and embedded notes appear as separate blocks instead of running text.
+
 ## [0.11.1] — 2026-12-11
 
 ### Added
