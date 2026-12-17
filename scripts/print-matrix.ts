@@ -366,6 +366,8 @@ const TQ = [
   'TQ8 Vektor-Weg: die Textfarbe des gewählten Themes',
   'TQ9 Standard nach allem: wie zuvor, ohne Theme-Reste',
   'TQ10 Druckdokument: ein anderes Theme gewählt, das Stilblatt des aktiven fehlt (mit Kontrolle und Gegenprobe)',
+  'TQ11 Theme-Datei mit Seitenfarbe nur über rgb(var(--x)), Bildschirm: ihre Seitenfarbe, Vektor-Weg ohne Meldung "no usable colors"',
+  'TQ12 Theme-Datei mit Seitenfarbe über eine var()-Kette, Bildschirm: ihre Seitenfarbe, Vektor-Weg ohne Meldung',
 ] as const;
 /** Regel, die nur im Stilblatt des aktiven Themes der Arme mit Theme steht (an die Kopie im Staging-Vault gehängt). */
 const AKTIV_MARKE = '--pz-aktiv-marke';
@@ -497,6 +499,9 @@ const SEPIA_CSS = [
   '.theme-dark { --background-primary: #102030; --text-normal: #e0e8f0; }',
   'body { --font-text-theme: "Courier New"; }',
 ].join('\n');
+/** Seitenfarbe nur über var()-Ketten (Task 'Seitenränder bei gewähltem Theme mit Hintergrund nur über var() messen'): TQ11 `rgb(var(--x))`, TQ12 Kette über Zwischenvariablen. */
+const VAR_RGB_CSS = '.theme-dark { --pz-rgb: 32, 64, 96; --background-primary: rgb(var(--pz-rgb)); --text-normal: var(--pz-text, #f0e8d8); }\n.theme-light { --pz-rgb: 250, 244, 230; --background-primary: rgb(var(--pz-rgb)); --text-normal: #202020; }';
+const VAR_KETTE_CSS = '.theme-dark { --pz-grund: #204060; --pz-flaeche: var(--pz-grund); --background-primary: var(--pz-flaeche); --text-normal: var(--pz-text, #f0e8d8); }\n.theme-light { --pz-grund: #faf4e6; --background-primary: var(--pz-grund); --text-normal: #202020; }';
 /** Würde nachladen: die Regel, die H2-Überschriften verbirgt, darf nie wirken. */
 const LADEND_CSS = [
   '@import url("https://example.invalid/fremd.css");',
@@ -515,6 +520,8 @@ async function themeQuelle(cdp: Cdp, vaultDir: string, outDir: string, arm: Arm,
     for (const d of ['pz-themes', app.vault.configDir + '/themes', dir]) if (!(await a.exists(d))) await a.mkdir(d);
     await a.write('pz-themes/sepia.css', ${JSON.stringify(SEPIA_CSS)});
     await a.write('pz-themes/ladend.css', ${JSON.stringify(LADEND_CSS)});
+    await a.write('pz-themes/var-rgb.css', ${JSON.stringify(VAR_RGB_CSS)});
+    await a.write('pz-themes/var-kette.css', ${JSON.stringify(VAR_KETTE_CSS)});
     await a.write(dir + '/manifest.json', '{"name":"Probe","version":"1.0.0","minAppVersion":"1.0.0","author":"smoke"}');
     await a.write(dir + '/theme.css', ${JSON.stringify(INSTALLIERT_CSS)});
     if (!app.vault.getAbstractFileByPath('Muster-Sepia.md')) {
@@ -589,6 +596,25 @@ async function themeQuelle(cdp: Cdp, vaultDir: string, outDir: string, arm: Arm,
       await cdp.evaluate(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]; p.desktopPrint = window.__pzPrint; return true;`);
     }
   });
+  for (const [i, name, datei] of [[10, 'tq11-var-rgb', 'var-rgb'], [11, 'tq12-var-kette', 'var-kette']] as const) {
+    await punkt(i, async () => {
+      const { l, befund } = await lauf(name, { theme: datei }, 'screen');
+      const meldung = /no usable background and text colors/i.test(l.notices) || l.konsole.some((z) => /no usable background and text colors/i.test(z));
+      let vektorEcke = '?';
+      let vektorMeldung = false;
+      await cdp.evaluate(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]; window.__pzPrint = p.desktopPrint; p.desktopPrint = null; return true;`);
+      try {
+        const v = await lauf(`${name}-vektor`, { theme: datei }, 'screen');
+        vektorEcke = ecke(v.befund);
+        vektorMeldung = /no usable background and text colors/i.test(v.l.notices) || v.l.konsole.some((z) => /no usable background and text colors/i.test(z));
+      } finally {
+        await cdp.evaluate(`const p = app.plugins.plugins[${JSON.stringify(PLUGIN_ID)}]; p.desktopPrint = window.__pzPrint; return true;`);
+      }
+      const soll = [32, 64, 96];
+      return [desktop(l, befund) && istEcke(befund, soll) && !meldung && !vektorMeldung,
+        `Desktop-Ecke ${ecke(befund)} (Soll rgb(32, 64, 96)), Meldung „no usable colors“ Desktop ${meldung ? 'JA' : 'nein'}; Vektor-Ecke ${vektorEcke} (Papier bleibt weiß, nur die Meldung zählt), Meldung Vektor ${vektorMeldung ? 'JA' : 'nein'}, Notice „${l.notices}“`];
+    });
+  }
   await punkt(8, async () => {
     const { l, befund } = await lauf('tq9-standard', {}, 'screen');
     return [desktop(l, befund) && istEcke(befund, hintergrund) && !/courier new/i.test(schriften(befund)), `Ecke ${ecke(befund)}, erwartet rgb(${hintergrund.join(', ')}), Schriften ${schriften(befund)}`];
