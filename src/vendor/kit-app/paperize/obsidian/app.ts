@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.151.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.158.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — der Ablauf (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/main.ts` und `output.ts`): aktive Notiz lesen, Ziel auflösen, bei Bedarf fragen, Fortschritt zeigen, rendern (Desktop-Druck oder Vektor),
 // schreiben. Die Wege selbst sind das Kit-Modul `note-pdf-export`; hier steht, was Paperize darüber legt.
 //
@@ -22,7 +22,7 @@ import { confirmAction } from "../../../kit-obsidian/confirm";
 import { EXPORT_PROGRESS_STRINGS_DE, EXPORT_PROGRESS_STRINGS_EN, isExportCancelled, startExportProgress, type ExportProgress } from "../../../kit-obsidian/export-progress";
 import { resolveExportPath, writeExportOutput } from "../../../kit-obsidian/export-output";
 import { peekAttachmentPath } from "../../../kit-obsidian/attachment-path";
-import { shareExportStrings } from "../../../kit-obsidian/share-export";
+import { shareExportStrings, openWithDefaultApp } from "../../../kit-obsidian/share-export";
 import { PrintToPdfError, isDesktopPrintAvailable, printHtmlToPdf } from "../../../kit-obsidian/print-to-pdf";
 import { renderDesktopNotePdf, renderVectorNotePdf, type NotePdfWarn } from "../../../kit-obsidian/note-pdf-export";
 import type { RenderNoteFinding } from "../../../kit-obsidian/render-note";
@@ -48,8 +48,7 @@ export function exportSettings(s: PaperizeSettings): PaperizeSettings & NotePdfS
 /** Der Ordner, in den der Teilen-Modus schreibt (direkt im Vault-Stamm, vor jedem Export geleert). */
 export const PAPERIZE_SHARE_DIR = ".paperize-export";
 
-// Nur der Typ der optionalen Plattform-Funktion und der Anhang-Auflösung, die die öffentlichen Typings nicht kennen.
-interface AppWithDefaultApp { openWithDefaultApp?: (path: string) => Promise<void> }
+// Nur der Typ der Anhang-Auflösung, die die öffentlichen Typings nicht kennen.
 interface FileManagerExt { getAvailablePathForAttachment?: (filename: string, sourcePath: string) => Promise<string> }
 
 /** Lokales Datum und Uhrzeit für Fußzeile und Dateiname-Schema (der lokale Stempel des Kits; Obsidians globales `moment` wird nicht genutzt). */
@@ -320,8 +319,7 @@ export class PaperizeApp implements PaperizeSettingsHost {
       throw new Error(result.message);
     }
     if (result.destination === "share") return null;
-    const openWith = (this.app as unknown as AppWithDefaultApp).openWithDefaultApp;
-    if (mayOpen && s.openAfter && typeof openWith === "function") { try { await openWith.call(this.app, result.path); } catch { /* ignore */ } }
+    if (mayOpen && s.openAfter) await openWithDefaultApp(this.app, result.path);
     new Notice(t("notice.saved", result.path));
     return { path: result.path, replaced: result.replaced };
   }
