@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.11.3] — 2026-12-17
+
 ### Fixed
 
 - A theme whose page background is only set through var() (or rgb(var(--x))) now colors the PDF page margins in the Screen profile and no longer falls back to the built-in colors in the vector export.
