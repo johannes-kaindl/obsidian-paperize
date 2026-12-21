@@ -52,9 +52,9 @@ import type { AddressInfo } from 'node:net';
 import { join } from 'node:path';
 import { cwd } from 'node:process';
 
-import { createBilanz, parseArgs, runDriver } from '../../../tools/obsidian-cdp/bilanz.js';
-import { Cdp, attachTo, alleZeilen, beimAbbruch, bereiteInstanzVor, clearNotices, closeExtraLeaves, istAbgebrochen, notices, oeffneBereich, oeffnePluginEinstellungen, openExisting, pollUntil, requireVisible, schliesseEinstellungen, zeilenAusdruck, zurUebersicht } from '../../../tools/obsidian-cdp/cdp.js';
-import { buildVault, requireEigenerBuild, stagingVaultDir } from '../../../tools/obsidian-cdp/vault.js';
+import { createBilanz, parseArgs, runDriver } from '../../tools/obsidian-cdp/bilanz.js';
+import { Cdp, attachTo, alleZeilen, beimAbbruch, bereiteInstanzVor, clearNotices, closeExtraLeaves, istAbgebrochen, notices, oeffneBereich, oeffnePluginEinstellungen, openExisting, pollUntil, requireVisible, schliesseEinstellungen, zeilenAusdruck, zurUebersicht } from '../../tools/obsidian-cdp/cdp.js';
+import { buildVault, requireEigenerBuild, stagingVaultDir } from '../../tools/obsidian-cdp/vault.js';
 
 const REPO_NAME = 'obsidian-paperize';
 /** Name des Staging-Vaults; `VAULT` (wie bei `messlauf.sh`) gibt parallelen Sessions eigene Vaults. */

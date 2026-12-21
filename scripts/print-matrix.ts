@@ -41,11 +41,11 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { cwd } from 'node:process';
 
-import { createBilanz, parseArgs, runDriver } from '../../../tools/obsidian-cdp/bilanz.js';
-import { Cdp, attachTo, bereiteInstanzVor, clearNotices, closeExtraLeaves, notices, openExisting, pollUntil, releaseFokusEmulation, requireVisible } from '../../../tools/obsidian-cdp/cdp.js';
-import { zweitinstanzStartargumente } from '../../../tools/obsidian-cdp/instanz.js';
-import { buildVault, requireEigenerBuild, stagingVaultDir } from '../../../tools/obsidian-cdp/vault.js';
-import { beendeZweitinstanzMitHome, starteZweitinstanzMitHome } from '../../../tools/obsidian-cdp/zweitinstanz.js';
+import { createBilanz, parseArgs, runDriver } from '../../tools/obsidian-cdp/bilanz.js';
+import { Cdp, attachTo, bereiteInstanzVor, clearNotices, closeExtraLeaves, notices, openExisting, pollUntil, releaseFokusEmulation, requireVisible } from '../../tools/obsidian-cdp/cdp.js';
+import { zweitinstanzStartargumente } from '../../tools/obsidian-cdp/instanz.js';
+import { buildVault, requireEigenerBuild, stagingVaultDir } from '../../tools/obsidian-cdp/vault.js';
+import { beendeZweitinstanzMitHome, starteZweitinstanzMitHome } from '../../tools/obsidian-cdp/zweitinstanz.js';
 
 const REPO_NAME = 'obsidian-paperize';
 /** Name des Staging-Vaults; `VAULT` (wie bei `messlauf.sh`) gibt parallelen Sessions eigene Vaults. */
