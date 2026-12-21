@@ -1,6 +1,6 @@
 # AGENTS.md — obsidian-paperize
 
-> **Workspace-Standards:** Die verbindliche Leitkonvention steht in `../../workspace/_docs/CONVENTIONS.md` (Modell comply-or-explain). Begründete Abweichungen stehen unten unter „Abweichungen von der Leitkonvention".
+> **Workspace-Standards:** Die verbindliche Leitkonvention steht in `../../../workspace/_docs/CONVENTIONS.md` (Modell comply-or-explain). Begründete Abweichungen stehen unten unter „Abweichungen von der Leitkonvention".
 
 Conventions for AI agents (Claude Code, Codex, …) working on this repository.
 
@@ -39,7 +39,7 @@ Manuelles Deploy-Ziel: `<vault>/.obsidian/plugins/paperize/`.
 
 ## Releasing
 
-Releases erzeugt **GitHub Actions** (`.github/workflows/release.yml`), getriggert durch einen SemVer-Tag-Push (ohne v-Präfix). Der Workflow baut das Plugin frisch aus dem getaggten Commit und attestiert das Build-Ergebnis (Einordnung: [`SECURITY.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.md)). `npm run release -- <version>` ruft das zentrale Tooling im Dach (`../tools/release/release.mjs`); ein Klon ohne Dach ist nicht release-fähig. Mirror, Tag-Push und Store: `../.claude/rules/release-und-store.md`. Voraussetzung: Actions sind im Mirror-Repo aktiviert und `~/.forgejo-token` existiert lokal für den Forgejo-Release-Schritt. **Nicht** manuell `gh release create`: Die Attestation kann nur der Actions-Lauf signieren (OIDC-Identität = Workflow, nicht Laptop).
+Releases erzeugt **GitHub Actions** (`.github/workflows/release.yml`), getriggert durch einen SemVer-Tag-Push (ohne v-Präfix). Der Workflow baut das Plugin frisch aus dem getaggten Commit und attestiert das Build-Ergebnis (Einordnung: [`SECURITY.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.md)). `npm run release -- <version>` ruft das zentrale Tooling im Dach (`../../tools/release/release.mjs`); ein Klon ohne Dach ist nicht release-fähig. Mirror, Tag-Push und Store: `../../.claude/rules/release-und-store.md`. Voraussetzung: Actions sind im Mirror-Repo aktiviert und `~/.forgejo-token` existiert lokal für den Forgejo-Release-Schritt. **Nicht** manuell `gh release create`: Die Attestation kann nur der Actions-Lauf signieren (OIDC-Identität = Workflow, nicht Laptop).
 
 ## Conventions
 
@@ -48,7 +48,7 @@ Releases erzeugt **GitHub Actions** (`.github/workflows/release.yml`), getrigger
 - Doku ist zweisprachig: Änderungen immer in **beiden** Sprachen pflegen (EN `*.md` + DE `*.de.md`), sonst driften die Versionen auseinander.
 - **Absolute GitHub-URLs** für Bilder/Datei-Links in READMEs: Das Community-Directory löst relative Pfade nicht auf.
 - **Keine absoluten Pfade außerhalb des Repos** in committete Dateien; im Zweifel Platzhalter (`<code-workspace>/…`, `$VAULT/…`). SDD-Artefakte liegen im Coding-Cockpit, nicht hier (CORE-META-12/14).
-- Workspace-weite Standards: `../../workspace/_docs/CONVENTIONS.md`.
+- Workspace-weite Standards: `../../../workspace/_docs/CONVENTIONS.md`.
 
 ## Gotchas
 
@@ -58,11 +58,11 @@ Releases erzeugt **GitHub Actions** (`.github/workflows/release.yml`), getrigger
 
 - Bevor du die App änderst (Einstellungen, Dateiname und Pfade, Export-DOM, Desktop-Druckweg) oder im GUI-Smoke bzw. der Druck-Matrix misst: `.claude/rules/kit-app.md`.
 - Bevor du etwas unter `src/vendor/` änderst, das Kit hebst oder `scripts/check-pure.mjs` anfasst: `.claude/rules/vendor-kit.md`.
-- Bevor du den GUI-Smoke änderst oder eine Gegenprobe fährst: `.claude/rules/gui-smoke-gegenprobe.md`, `docs/SMOKE.md`; Treiber-Regeln des Dachs in `../.claude/rules/gui-smoke-treiber.md`.
+- Bevor du den GUI-Smoke änderst oder eine Gegenprobe fährst: `.claude/rules/gui-smoke-gegenprobe.md`, `docs/SMOKE.md`; Treiber-Regeln des Dachs in `../../.claude/rules/gui-smoke-treiber.md`.
 - Vor Änderungen an Modul-Layout, Schichten, Markdown-Umfang oder Release-Weg: `docs/internal/architecture.md`.
 - Bevor du eine Altentscheidung (Zero-Build, Core-14, kein Node-API, Degradation, Slider, Settings-Definitionen, kein eigener Plugin-Code, SDD-Ablage) übernimmst: `docs/internal/decisions.md`.
-- Vor einem Release oder Store-Rescan: `../.claude/rules/release-und-store.md`, Skills `plugin-release-setup` und `store-rescan`.
-- Vor UI-Arbeit: `../UI-STANDARD.md`, `../.claude/rules/ui-bausteine.md`.
+- Vor einem Release oder Store-Rescan: `../../.claude/rules/release-und-store.md`, Skills `plugin-release-setup` und `store-rescan`.
+- Vor UI-Arbeit: `../../UI-STANDARD.md`, `../../.claude/rules/ui-bausteine.md`.
 
 ## Memory
 
@@ -76,4 +76,4 @@ Ansonsten folgt dieses Repo dem Standard-Profil `ts-node · obsidian-plugin` (Ty
 
 ## Dach-Kontext (obsidian-plugins)
 
-Dieses Repo liegt unter dem Koordinations-Dach `<code-workspace>/obsidian-plugins/`. **Vor dem Lösen eines Problems:** `../AGENTS.md` (Kit-first-Regel) und `../REGISTRY.md` (Lösungs-Registry) prüfen — viele Probleme sind in Nachbar-Plugins oder im `obsidian-kit` bereits gelöst. **Vor jeder UI-Arbeit** (Views, Modals, Settings-Tabs, CSS): `../UI-STANDARD.md` ist verbindlich.
+Dieses Repo liegt unter dem Koordinations-Dach `<code-workspace>/obsidian-plugins/`. **Vor dem Lösen eines Problems:** `../../AGENTS.md` (Kit-first-Regel) und `../../REGISTRY.md` (Lösungs-Registry) prüfen — viele Probleme sind in Nachbar-Plugins oder im `obsidian-kit` bereits gelöst. **Vor jeder UI-Arbeit** (Views, Modals, Settings-Tabs, CSS): `../../UI-STANDARD.md` ist verbindlich.
