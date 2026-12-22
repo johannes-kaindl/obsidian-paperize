@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.12.0] — 2026-12-22
+
 ### Added
 
 - New read-only command line action `paperize:check` (can this note be exported, where would the PDF go).
