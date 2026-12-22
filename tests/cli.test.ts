@@ -29,7 +29,7 @@ async function load() {
 describe('Obsidian CLI', () => {
   it('meldet Status und Export an', async () => {
     const t = await load();
-    expect(Object.keys(t.cli.cliHandlers)).toEqual(['paperize:status', 'paperize:export']);
+    expect(Object.keys(t.cli.cliHandlers)).toEqual(['paperize:status', 'paperize:export', 'paperize:check']);
     const status = await t.run('paperize:status');
     expect(validateCliStatus(status)).toEqual([]);
     expect(status.data.state.output_destination).toBe('beside-note');

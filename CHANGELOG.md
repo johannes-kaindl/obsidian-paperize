@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- New read-only command line action `paperize:check` (can this note be exported, where would the PDF go).
+
+### Changed
+
+- The plugin is built with obsidian-kit 0.161.1 and code-kit 0.131.1.
+
 ## [0.11.3] — 2026-12-17
 
 ### Fixed

@@ -1,5 +1,5 @@
-// vendored from obsidian-kit@0.160.0, src/apps/paperize/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
-/** Die Befehle von Paperize am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`): `paperize:status` und `paperize:export`. Der Handler übersetzt nur: Probelauf und Export sind
+// vendored from obsidian-kit@0.161.1, src/apps/paperize/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+/** Die Befehle von Paperize am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`): `paperize:status`, `paperize:export` und lesend `paperize:check`. Der Handler übersetzt nur: Probelauf und Export sind
  *  dieselben wie bei Befehl und Ribbon (`PaperizeApp.planExport`, `exportNote`). Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins.
  *
  *  Zwei Dinge macht das CLI anders als die Oberfläche, beide in der Beschreibung genannt: Die Rückfrage „Vorhandene PDF ersetzen?“ ist der Schalter `overwrite` (Schutzform `confirm`; er gilt je Aktion, also auch,
@@ -114,6 +114,29 @@ async function runExport(app: PaperizeApp, call: CliCall): Promise<CliOutcome> {
   }
 }
 
+/** `paperize:check`: whether this note can be exported and where the PDF would go. Reads only. */
+async function check(app: PaperizeApp, call: CliCall): Promise<CliOutcome> {
+  const file = cliTargetNote(call);
+  const settings = { ...app.settings };
+  const plan = await app.planExport(file, settings);
+  const destination = outputName(app, settings);
+  const engine: ExportEngine = app.desktopPrintReady ? "theme" : "plain";
+  const path = plan.status === "planned" ? plan.path : null;
+  const replaces = plan.status === "planned" ? plan.replaces : null;
+  const summary = plan.status === "empty"
+    ? `${file.path} has nothing to export: it is empty apart from its properties.`
+    : plan.status === "shared"
+      ? `${file.path} can be exported in the app only: the output destination is "Share / open in another app".`
+      : plan.status === "unknown-path"
+        ? `${file.path} can be exported; the place in the attachment folder is only known when writing.`
+        : `${file.path} would be exported to ${plan.path} (${plan.replaces ? "replacing the file there" : "no file is there yet"}).`;
+  return {
+    summary,
+    effect: "none",
+    data: { note: file.path, empty: plan.status === "empty", output_destination: destination, path, replaces, ...lookData(engine, settings.printProfile) },
+  };
+}
+
 export function paperizeCliActions(app: PaperizeApp): CliAction[] {
   return [
     {
@@ -129,6 +152,13 @@ export function paperizeCliActions(app: PaperizeApp): CliAction[] {
       writesTo: { description: "The output destination of the settings (beside the note, the attachment folder, or the custom folder).", state: "output_destination" },
       preview: (call) => previewExport(app, call),
       run: (call) => runExport(app, call),
+    },
+    {
+      name: "check",
+      description: "Say whether one note (path= or file=) can be exported and where the PDF would go, with what the settings say now. Reads only: renders nothing, writes nothing, creates no folder.",
+      writes: false,
+      scope: ["path", "file"],
+      run: (call) => check(app, call),
     },
   ];
 }
