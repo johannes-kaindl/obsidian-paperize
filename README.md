@@ -72,6 +72,7 @@ The plugin adds two commands to Obsidian's command line interface (it has to be 
 | Command | Parameters | What it does |
 | --- | --- | --- |
 | `paperize:status` | `format=json` | Reads: the commands and the settings that decide what an export does |
+| `paperize:check` | exactly one of `path=`, `file=`; `format=json` | Reads: whether that note can be exported, where the PDF would go and whether a file is there; renders and writes nothing |
 | `paperize:export` | exactly one of `path=`, `file=`; `overwrite` or `dry-run`; `profile=screen`, `profile=color` or `profile=mono`; `format=json` | Writes one note as a PDF to the **Output destination** of the settings |
 
 `path=` is an exact path from the vault root, `file=` is resolved like a wikilink. `dry-run` writes nothing and names the file the real call would write:

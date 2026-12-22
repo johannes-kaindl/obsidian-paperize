@@ -69,6 +69,7 @@ Das Plugin ergänzt zwei Befehle an Obsidians Kommandozeile (sie muss in Obsidia
 | Befehl | Parameter | Wirkung |
 | --- | --- | --- |
 | `paperize:status` | `format=json` | Liest: die Befehle und die Einstellungen, die einen Export bestimmen |
+| `paperize:check` | genau eines von `path=`, `file=`; `format=json` | Liest: ob diese Notiz exportiert werden kann, wohin die PDF ginge und ob dort schon eine Datei liegt; rendert und schreibt nichts |
 | `paperize:export` | genau eines von `path=`, `file=`; `overwrite` oder `dry-run`; `profile=screen`, `profile=color` oder `profile=mono`; `format=json` | Schreibt eine Notiz als PDF an das **Ausgabeziel** der Einstellungen |
 
 `path=` ist ein genauer Pfad ab der Vault-Wurzel, `file=` wird wie ein Wikilink aufgelöst. `dry-run` schreibt nichts und nennt die Datei, die der echte Aufruf schriebe:
