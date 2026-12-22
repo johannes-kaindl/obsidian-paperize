@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.158.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.160.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — der Ablauf (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/main.ts` und `output.ts`): aktive Notiz lesen, Ziel auflösen, bei Bedarf fragen, Fortschritt zeigen, rendern (Desktop-Druck oder Vektor),
 // schreiben. Die Wege selbst sind das Kit-Modul `note-pdf-export`; hier steht, was Paperize darüber legt.
 //
@@ -39,6 +39,8 @@ import { readPdfTheme } from "./theme";
 import { PDF_EXTENSION, asksBeforeReplace, outputRequest } from "../core/output";
 import { PAPERIZE_STRINGS_DE, PAPERIZE_STRINGS_EN } from "../strings";
 import type { PaperizeSettingsHost } from "./settings-tab";
+import { refreshSettingsTab } from "../../../kit-obsidian/settings_walker";
+import type { PluginSettingTab } from "obsidian";
 
 /** Die Einstellungen, wie die Engines sie lesen: ohne eigene Druckgröße (`baseSizePt` ist `null`) gilt die Größe der Engine. Alles andere unverändert. */
 export function exportSettings(s: PaperizeSettings): PaperizeSettings & NotePdfSettings {
@@ -146,6 +148,8 @@ export class PaperizeApp implements PaperizeSettingsHost {
   private oldShellNoticed = false;
   /** Die Anmeldung am Obsidian-CLI, wie `mountPaperize` sie vorgenommen hat. */
   cli: CliRegistration | null = null;
+  /** Die Einstellungsseite, gesetzt von `mountPaperize`. */
+  settingTab: PluginSettingTab | null = null;
 
   constructor(private readonly plugin: Plugin) {}
 
@@ -158,6 +162,12 @@ export class PaperizeApp implements PaperizeSettingsHost {
 
   async loadSettings(): Promise<void> {
     this.settings = readPaperizeSettings(await this.plugin.loadData());
+  }
+
+  /** data.json kam von außen (Sync): derselbe Prüfweg wie beim Start, ohne zu speichern. */
+  reloadSettings(data: Record<string, unknown>): void {
+    this.settings = readPaperizeSettings(data);
+    if (this.settingTab) refreshSettingsTab(this.settingTab);
   }
 
   async saveSettings(): Promise<void> {
