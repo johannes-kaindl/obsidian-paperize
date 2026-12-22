@@ -334,7 +334,13 @@ const SHOTS: Shot[] = [
       `, 10_000, 200);
       if (!wieder) { console.log('      · PDF nach dem Ersetzen nicht wieder gezeichnet'); return null; }
       await new Promise((r) => setTimeout(r, 400));
-      return hauptbereich(cdp);
+      // Unterhalb der Notiz bleibt sonst Weißraum (leere Lesefläche, leere PDF-Seite): nach dem letzten Notizinhalt abschneiden.
+      const bereich = await hauptbereich(cdp);
+      const unten = await cdp.evaluate<number>(`
+        const s = [...document.querySelectorAll(".markdown-preview-sizer")].find((e) => e.getBoundingClientRect().width > 1);
+        return Math.max(...[...s.children].filter((k) => k.textContent.trim()).map((k) => k.getBoundingClientRect().bottom));
+      `);
+      return bereich ? { ...bereich, height: Math.ceil(unten - bereich.y) + 32 } : null;
     },
   },
   {
