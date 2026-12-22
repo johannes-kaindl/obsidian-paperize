@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- README: cropped the degradation screenshot.
+
 ## [0.12.0] — 2026-12-22
 
 ### Added
