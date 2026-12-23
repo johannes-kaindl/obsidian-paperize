@@ -1,3 +1,9 @@
+---
+plugin: paperize
+bereich: tutorial
+summary: "This walk-through takes you from a fresh install to your first PDF."
+---
+
 # Getting started
 
 This walk-through takes you from a fresh install to your first PDF. It needs about five minutes and nothing besides Obsidian.

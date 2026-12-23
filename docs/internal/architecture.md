@@ -1,3 +1,9 @@
+---
+plugin: paperize
+bereich: internal
+summary: "Modul-Layout und Schnittstellen."
+---
+
 # Aufbau von Paperize
 
 Modul-Layout und Schnittstellen. Das Warum steht in `docs/internal/decisions.md`, die Regeln im Kern (`AGENTS.md`).
