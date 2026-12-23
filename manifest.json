@@ -3,7 +3,7 @@
   "name": "Paperize",
   "version": "0.12.1",
   "minAppVersion": "1.15.1",
-  "description": "Export the active note as a clean, text-selectable vector PDF — just the note's content. Works on desktop, iPhone and iPad.",
+  "description": "Export the active note as a clean, text-selectable vector PDF. Works on desktop, iPhone and iPad.",
   "author": "Johannes Kaindl",
   "authorUrl": "https://github.com/johannes-kaindl",
   "isDesktopOnly": false
