@@ -4,6 +4,10 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Documentation
+
+- README, SECURITY and docs now describe network access, added page elements, simplified elements and dropped characters the way the plugin behaves.
+
 ## [0.12.1] — 2026-12-22
 
 ### Changed

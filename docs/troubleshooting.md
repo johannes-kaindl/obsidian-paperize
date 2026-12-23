@@ -28,9 +28,9 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 ## Something in the PDF is replaced by [Formula] or [Graphic]
 
-> PDF created. 2 element(s) were simplified (e.g. callouts, math).
+> PDF created. 2 element(s) were simplified (e.g. formulas, diagrams).
 
-**Cause:** on iPhone and iPad, and when the desktop print path is not available, Paperize writes the PDF itself, as text. What Obsidian draws as a picture — formulas — cannot be carried over, so the PDF shows **[Formula]** or **[Graphic]** at that spot instead of dropping it silently. A Mermaid diagram appears as its source code. Callouts and embeds are reduced to their plain text. The notice counts these elements. On desktop the normal path prints what Obsidian draws, so this only happens after the notice *Exported in the plain style*.
+**Cause:** on iPhone and iPad, and when the desktop print path is not available, Paperize writes the PDF itself, as text. What Obsidian draws as a picture — formulas — cannot be carried over, so the PDF shows **[Formula]** or **[Graphic]** at that spot instead of dropping it silently. A Mermaid diagram appears as its source code (one drawn inside an embedded note becomes [Graphic]). Callouts are drawn as boxes with their title, embedded notes appear as their own blocks. The notice counts the placeholders, not Mermaid diagrams that stay as source code. On desktop the normal path prints what Obsidian draws, so this only happens after the notice *Exported in the plain style*.
 
 **Fix:** there is none inside Paperize; this is the deliberate scope. If the element matters, export it as an image yourself and put the image in the note.
 
@@ -38,13 +38,13 @@ Each entry starts with what you see — the wording is the plugin's own English 
 
 **Cause:** the **Filename scheme** is `{title}` (the default), so every export of the same note writes the same file name.
 
-**Fix:** under **Settings → Community plugins → Paperize → Output** use a scheme with `{version}`, for example `{title} v{version}`, or with `{date}`. `{version}` has no effect in the *Obsidian attachment folder* mode, where Obsidian resolves name collisions itself.
+**Fix:** under **Settings → Community plugins → Paperize → Storage** use a scheme with `{version}`, for example `{title} v{version}`, or with `{date}`. `{version}` has no effect in the *Obsidian attachment folder* mode, where Obsidian resolves name collisions itself.
 
 ## My font or a non-Latin character looks wrong
 
-**Cause:** Paperize uses only the standard PDF fonts (Helvetica, Times, Courier). That keeps the PDFs small and identical in every viewer, but it means no custom fonts and no scripts beyond the Latin range.
+**Cause:** Paperize uses only the standard PDF fonts (Helvetica, Times, Courier). That keeps the PDFs small and identical in every viewer, but it means no custom fonts and no scripts beyond the Latin range. Emoji, CJK and other characters outside Windows-1252 are left out without a placeholder or a notice; a few arrows and comparison signs are written as `->`, `>=` and the like.
 
-**Fix:** pick a different **Font family** (Sans, Serif or Mono) under **Typography**. For custom fonts or full Unicode Paperize is not the right tool.
+**Fix:** pick a different **Font family** (Sans, Serif or Mono) under **Appearance**. For custom fonts or full Unicode Paperize is not the right tool.
 
 ## Getting help
 

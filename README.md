@@ -2,7 +2,7 @@
 
 > 🇬🇧 English · [🇩🇪 Deutsch](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/README.de.md)
 
-An Obsidian plugin that exports the active note as a clean, text-selectable **PDF** — just your note's content, nothing added. On desktop the PDF follows your theme; on iPhone and iPad it is a plain vector PDF.
+An Obsidian plugin that exports the active note as a clean, text-selectable **PDF** — your note's content, by default with its name as title (unless the note opens with its own heading), its properties and page numbers. On desktop the PDF follows your theme; on iPhone and iPad it is a plain vector PDF.
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/obsidian-paperize?label=release)](https://github.com/johannes-kaindl/obsidian-paperize/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%20(Desktop%20%7C%20iOS)-lightgrey)
 
@@ -14,19 +14,19 @@ An Obsidian plugin that exports the active note as a clean, text-selectable **PD
 - **On desktop, the PDF looks like your note.** Callouts keep their box, Mermaid diagrams and formulas are drawn, and the fonts and colours of your theme carry over, with the fonts embedded. You choose how colours are prepared for paper (**Print profile**: black and white by default, colour on a white page, or like on screen) and, if you want, another theme or your own theme file. See [Looks and themes](#looks-and-themes).
 - **Bilingual UI (English / German):** commands, settings, and notices follow your Obsidian display language automatically — no separate setting.
 - **Standard Markdown scope:** headings, paragraphs, bold/italic/inline code, nested ordered and unordered lists, blockquotes, horizontal rules, links, images (re-encoded as JPEG), fenced code blocks, and simple tables.
-- **Graceful degradation, never a failed export:** on iPhone and iPad (and when the desktop path is not available), elements outside that scope (math, embeds, and other Obsidian-specific rendering) are simplified instead of breaking the export: embeds and the like become plain text, a formula becomes a marker with its LaTeX source. Callouts are drawn as boxes with their title. A single summary notice tells you how many elements were simplified so you can check the source note if it matters.
+- **Graceful degradation, never a failed export:** on iPhone and iPad (and when the desktop path is not available), elements outside that scope (math, embeds, and other Obsidian-specific rendering) are simplified instead of breaking the export: embedded notes appear as their own blocks, other widgets become their text, a formula becomes a marker with its LaTeX source. Callouts are drawn as boxes with their title. A single summary notice tells you how many elements were simplified so you can check the source note if it matters.
 
 <img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/degradation.png" alt="A note with a callout and a formula on the left, the exported PDF on the right showing the callout text and the formula marked as [Formula: c = \sqrt{a^2 + b^2}] with its LaTeX source, with the notice reporting that one element was simplified" width="600">
 
 - **Four output destinations**, chosen in settings: next to the note (default), the Obsidian attachment folder, a custom folder, or share/open out of the vault (the mobile share sheet, or the OS default app on desktop).
 - **Two results, one plugin.** On desktop Paperize lets Obsidian's own browser engine print the note (so it looks like the note). On iPhone and iPad, and whenever that is not available, `main.js` writes the vector PDF itself with the small engine below (`isDesktopOnly: false`). If the desktop path fails, Paperize says so in a notice and exports in the plain style instead.
-- **Dependency-free at runtime, no telemetry.** The plugin's code, including the small pure PDF writer, is vendored from `obsidian-kit` into `src/vendor/` (versions in the `VENDOR.json` files) — no third-party PDF library. The only network access is fetching `https` images that your note itself embeds. See [`SECURITY.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.md) for the full statement.
+- **Dependency-free at runtime, no telemetry.** The plugin's code, including the small pure PDF writer, is vendored from `obsidian-kit` into `src/vendor/` (versions in the `VENDOR.json` files) — no third-party PDF library. Network access: web images (`http`/`https`) that your note embeds, and on desktop possibly web addresses in the styles of the running app. See [`SECURITY.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.md) for the full statement.
 
 ## Requirements
 
 - **Obsidian 1.15.1** or newer.
 - Desktop **and** iPhone/iPad — a real PDF on both; the theme-style PDF is a desktop feature.
-- Nothing else: no external PDF library, no network access, no companion app.
+- Nothing else: no external PDF library and no companion app. Network access only for what [Privacy & security](#privacy--security) names.
 
 ## Install
 
@@ -174,7 +174,7 @@ Page size, margins, title, metadata, page numbers, footer, page-break marker and
 
 ## How it works
 
-On iPhone and iPad (and as the fallback on desktop), Obsidian renders your note the way it always does; Paperize then converts that rendered output into a small, platform-independent description of the page (headings, paragraphs, lists, tables, images) and writes the PDF from it directly — no browser print dialog, no external library, no network. That is why the result is identical on desktop and on iOS, and why the text stays selectable rather than becoming a picture of text.
+On iPhone and iPad (and as the fallback on desktop), Obsidian renders your note the way it always does; Paperize then converts that rendered output into a small, platform-independent description of the page (headings, paragraphs, lists, tables, images) and writes the PDF from it directly — no browser print dialog, no external library; web images in the note are the one thing it fetches. That is why the result is identical on desktop and on iOS, and why the text stays selectable rather than becoming a picture of text.
 
 Two consequences follow from this design, and both are deliberate:
 
@@ -185,7 +185,7 @@ Two consequences follow from this design, and both are deliberate:
 
 This section describes the plain style (iPhone, iPad, fallback). On desktop, Obsidian's own rendering is printed, so diagrams and formulas are drawn.
 
-Paperize targets a deliberately bounded, well-tested scope of Markdown, listed under **Features** above. Anything Obsidian renders that falls outside that scope — math blocks, embeds, and other plugin- or Obsidian-specific widgets — is not silently dropped, and the export always completes. Such elements show their text content as plain text in the PDF (callouts are drawn as boxes); a formula is marked with its LaTeX source, for example `[Formula: E = mc^2]`. After export, a notice reports how many elements were simplified this way, so you know when to double-check a note against the PDF.
+Paperize targets a deliberately bounded, well-tested scope of Markdown, listed under **Features** above. Anything Obsidian renders that falls outside that scope — math blocks, embeds, and other plugin- or Obsidian-specific widgets — is not silently dropped, and the export always completes (characters the standard fonts lack are the exception, see below). Such elements show their text content as plain text in the PDF (callouts are drawn as boxes); a formula is marked with its LaTeX source, for example `[Formula: E = mc^2]`. After export, a notice reports how many elements were simplified this way, so you know when to double-check a note against the PDF.
 
 ## Fonts & the Core-14 limitation
 
@@ -194,14 +194,14 @@ This applies to the plain style (iPhone, iPad, fallback). On desktop the PDF emb
 Paperize uses only the **Adobe Core-14 standard PDF fonts** (the Helvetica, Times, and Courier families) — the fonts every PDF reader can render without any font file being embedded in the document. This is a deliberate trade-off, not a missing feature:
 
 - PDFs stay tiny (no embedded font data).
-- No custom fonts, no theme fonts, no non-Latin scripts beyond WinAnsi coverage.
+- No custom fonts, no theme fonts, no non-Latin scripts beyond WinAnsi coverage. Emoji, CJK and other characters outside it are **left out without a placeholder or a notice** (a few arrows and comparison signs are written as `->`, `>=` and the like).
 - Every PDF opens identically in any viewer, on any platform.
 
 If you need embedded custom fonts or full Unicode coverage, Paperize is not the right tool for that note.
 
 ## Privacy & security
 
-Paperize runs on your device: no telemetry, no tracking. Images are decoded and re-encoded locally; the only network access is fetching `https` images that your note itself embeds. The PDF engine is a small, dependency-free module vendored into the plugin — see [`SECURITY.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.md) for the full statement, including how releases are built and attested (the shipped `main.js` is an esbuild bundle of `src/`, not a committed source file — the attestation covers the built artifact).
+Paperize runs on your device: no telemetry, no tracking. Images are decoded and re-encoded locally; network access happens for web images (`http`/`https`) that your note embeds and, on desktop, possibly for web addresses in the styles of the running app. The PDF engine is a small, dependency-free module vendored into the plugin — see [`SECURITY.md`](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/SECURITY.md) for the full statement, including how releases are built and attested (the shipped `main.js` is an esbuild bundle of `src/`, not a committed source file — the attestation covers the built artifact).
 
 ## Development
 

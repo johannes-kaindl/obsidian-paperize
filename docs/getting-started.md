@@ -16,7 +16,7 @@ By default the PDF lands **next to the note**, named after it (`My note.pdf`). O
 
 ## 3. Choose where the PDF goes
 
-Open **Settings → Community plugins → Paperize**. Under **Output** set **Output destination**:
+Open **Settings → Community plugins → Paperize**. Under **Storage** set **Output destination**:
 
 - **Next to the note** — the default.
 - **Obsidian attachment folder** — wherever your vault keeps attachments.
@@ -29,7 +29,7 @@ Open **Settings → Community plugins → Paperize**. Under **Output** set **Out
 
 ## 5. Adjust the look
 
-Under **Page**, **Typography**, **Content** and **Pagination** you set page size (A4 or Letter), margins, font family, font size, line height, page numbers, a running footer and page-break behaviour for tables, images and code. Every row has a description in the settings.
+Under **Page**, **Typography**, **Content** and **Pagination** you set page size (A4 or Letter), margins, line height, image width, title, properties, page numbers, a running footer and page-break behaviour for tables, images and code. Font family and print size are under **Appearance**. Every row has a description in the settings.
 
 ## Where to go next
 
