@@ -54,3 +54,14 @@ export const STUFEN: readonly Stufe[] = [
   ...FENSTER.map(([breite, hoehe]) => ({ breite, hoehe, zoomIn: false })),
   ...FENSTER.map(([breite, hoehe]) => ({ breite, hoehe, zoomIn: true })),
 ];
+
+const MERMAID = /```mermaid\n[\s\S]*?\n```/;
+
+/**
+ * Dieselbe Notiz mit zwei Knoten und halbem Abstand, nur für das Motiv `diagramm`: Die Kachel im Store zeigt 284 × 238 px, bei Mermaids Standard passen
+ * dort bei 26 px Schrift keine zwei Knoten hinein.
+ */
+export function kompaktesDiagramm(notiz: string): string {
+  if (!MERMAID.test(notiz)) throw new Error('die Beispielnotiz hat keinen Mermaid-Block');
+  return notiz.replace(MERMAID, '```mermaid\n%%{init: {"flowchart": {"rankSpacing": 25}}}%%\nflowchart TD\n  Start --> Hut\n```');
+}

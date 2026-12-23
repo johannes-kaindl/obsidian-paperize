@@ -24,7 +24,7 @@ import type { Schritt } from '../../../tools/obsidian-cdp/sequenz.js';
 import { aufnehmen, ergebnisSchreiben } from '../../../tools/obsidian-cdp/sequenz-aufnahme.js';
 import type { Rect } from '../../../tools/obsidian-cdp/shot.js';
 import { requireEigenerBuild, stagingVaultDir } from '../../../tools/obsidian-cdp/vault.js';
-import { CLIP_MINDEST_PX, clipPx, leseSchriften, pdfBefunde, SATZ, STUFEN, TITEL, type Stufe, type Weg } from './listing-pruefung.js';
+import { CLIP_MINDEST_PX, clipPx, kompaktesDiagramm, leseSchriften, pdfBefunde, SATZ, STUFEN, TITEL, type Stufe, type Weg } from './listing-pruefung.js';
 
 const PLUGIN_ID = 'paperize';
 const REPO_NAME = 'obsidian-paperize';
@@ -209,6 +209,24 @@ async function zeigeZeile(cdp: Cdp, anker: string): Promise<void> {
 
 /* --------------------------------------------------------------- Standbilder */
 
+async function notizSchreiben(cdp: Cdp, text: string): Promise<void> {
+  await cdp.evaluate(`await app.vault.modify(app.vault.getAbstractFileByPath(${JSON.stringify(NOTIZ)}), ${JSON.stringify(text)}); await new Promise((r) => setTimeout(r, 800)); return true;`);
+}
+
+/**
+ * Beide Knoten müssen in eine Kachel passen (clipwerk, `diagramm`): Von Oberkante zu Oberkante der Beschriftungen höchstens 160 Bildpixel. Erwartet sind
+ * rund 138; mit Mermaids Standardabstand wären es rund 184, dann wirkt die Vorgabe im Block nicht.
+ */
+async function knotenEng(cdp: Cdp): Promise<void> {
+  const abstand = await cdp.evaluate<number | null>(`
+    const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view;
+    ${ZEILE_JS}
+    const a = zeileMit(view.containerEl, "Start"), b = zeileMit(view.containerEl, "Hut");
+    return a && b ? (b.getBoundingClientRect().top - a.getBoundingClientRect().top) * ${2 * ZOOM} : null;
+  `);
+  if (abstand === null || !(abstand > 0 && abstand <= 160)) throw new Error(`Diagramm passt nicht in die Kachel: Abstand der Knoten ${abstand === null ? 'nicht messbar' : `${Math.round(abstand)} Bildpixel`}, höchstens 160`);
+}
+
 async function paletteZu(cdp: Cdp): Promise<void> {
   const k = { key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 };
   if (!(await cdp.evaluate<boolean>('return !!document.querySelector(".prompt");'))) return;
@@ -241,7 +259,7 @@ const VORLAGEN: Vorlage[] = [
   { name: 'callout', mobil: false, hauptstelle: HAUPTSTELLE_PDF, stelle: zeile('Bring') },
   { name: 'tabelle', mobil: false, hauptstelle: HAUPTSTELLE_PDF, stelle: zeile('Walk') },
   { name: 'formel', mobil: false, hauptstelle: HAUPTSTELLE_PDF, stelle: zeile('Distance') },
-  { name: 'diagramm', mobil: false, hauptstelle: HAUPTSTELLE_PDF, stelle: zeile('Way') },
+  { name: 'diagramm', mobil: false, hauptstelle: HAUPTSTELLE_PDF, stelle: async (cdp) => { await zeile('Way')(cdp); await knotenEng(cdp); } },
   { name: 'palette', mobil: false, hauptstelle: '.prompt .suggestion-item', blatt: BLATT_PALETTE, fenster: true, stelle: (cdp) => palette(cdp, 1 + NUR_DESKTOP.length) },
   { name: 'ergebnis-mobil', mobil: true, hauptstelle: HAUPTSTELLE_PDF, stelle: seite },
   { name: 'vorher-mobil', mobil: true, hauptstelle: '.markdown-reading-view p', stelle: notiz },
@@ -451,8 +469,24 @@ async function main(): Promise<void> {
           await cdp.evaluate(`for (const id of ${JSON.stringify(NUR_DESKTOP)}) app.commands.removeCommand(id); return true;`);
         }
         const weg: Weg = v.mobil ? 'plain' : 'theme';
+        const aufnehmenUndMelden = async (): Promise<void> => {
+          console.log(`  ✓ ${await nimmMotiv(cdp, motiv(v), { outDir: OUT_DIR, dichte: v.mobil ? 4 : 2, herkunft })}`);
+        };
+        if (name === 'diagramm') {
+          // Eigene Fassung der Notiz nur für dieses Motiv; danach steht die Beispielnotiz wieder, und das nächste Motiv exportiert neu.
+          const original = readFileSync(join(cwd(), DATEN, NOTIZ), 'utf-8');
+          pdf = null;
+          await notizSchreiben(cdp, kompaktesDiagramm(original));
+          try {
+            await exportieren(cdp, weg);
+            await aufnehmenUndMelden();
+          } finally {
+            await notizSchreiben(cdp, original);
+          }
+          continue;
+        }
         if (pdf !== weg) { await exportieren(cdp, weg); pdf = weg; }
-        console.log(`  ✓ ${await nimmMotiv(cdp, motiv(v), { outDir: OUT_DIR, dichte: v.mobil ? 4 : 2, herkunft })}`);
+        await aufnehmenUndMelden();
       } catch (e) {
         fehler++;
         console.log(`  ✗ ${name}: ${(e as Error).message}`);

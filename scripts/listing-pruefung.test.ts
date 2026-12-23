@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { clipPx, leseSchriften, pdfBefunde, STUFEN } from './listing-pruefung';
+import { clipPx, kompaktesDiagramm, leseSchriften, pdfBefunde, STUFEN } from './listing-pruefung';
 
 const KOPF = 'name type encoding emb sub uni object ID\n---- ---- -------- --- --- --- ---------\n';
 const DRUCK = `${KOPF}AAAAAA+.SFNS-Regular  CID TrueType  Identity-H  yes yes yes  7  0\n`;
@@ -40,5 +40,16 @@ describe('Schrift im Clip', () => {
     const ersterZoom = STUFEN.findIndex((s) => s.zoomIn);
     expect(STUFEN.slice(0, ersterZoom).map((s) => s.breite)).toEqual([1000, 880, 760]);
     expect(STUFEN.slice(ersterZoom).every((s) => s.zoomIn)).toBe(true);
+  });
+});
+
+describe('Diagramm für die Kachel', () => {
+  it('ersetzt nur den Mermaid-Block durch zwei Knoten mit engem Abstand', () => {
+    const notiz = 'Davor\n\n```mermaid\nflowchart TD\n  Start --> Hut --> Lake\n```\n\nDanach\n';
+    expect(kompaktesDiagramm(notiz)).toBe('Davor\n\n```mermaid\n%%{init: {"flowchart": {"rankSpacing": 25}}}%%\nflowchart TD\n  Start --> Hut\n```\n\nDanach\n');
+  });
+
+  it('wirft, wenn die Notiz keinen Mermaid-Block hat', () => {
+    expect(() => kompaktesDiagramm('ohne')).toThrow('Mermaid');
   });
 });
