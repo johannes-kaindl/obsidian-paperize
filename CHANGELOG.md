@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.12.3] — 2026-12-23
+
 ### Fixed
 
 - Docs: share/open writes a copy to the hidden .paperize-export folder.
