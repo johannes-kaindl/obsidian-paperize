@@ -167,7 +167,7 @@ Am Desktop rendert Paperize deine Notiz so, wie Obsidian sie zeigt, und druckt s
 
 Seitenmaß, Ränder, Titel, Metadaten, Seitenzahlen, Fußzeile, Umbruch-Marker und die Umbruch-Schalter gelten für jedes Profil. Seitenzahlen und Fußzeile brauchen Obsidian auf Chromium 131 oder neuer; auf einer älteren Installation bleibt es beim Theme-Stil, ohne sie, und Paperize sagt es einmal je Sitzung.
 
-**Wo das geprüft wurde:** siehe [docs/SMOKE.md](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/docs/SMOKE.md). **Nicht geprüft:** Windows, iPhone und iPad mit gewähltem Theme, Obsidian-Installationen unter Chromium 131.
+**Wo das geprüft wurde:** siehe [docs/SMOKE.md](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/docs/SMOKE.md). **Nicht geprüft:** Windows, iPhone und iPad mit gewähltem Theme, Obsidian-Installationen unter Chromium 128.
 
 ## Funktionsweise
 

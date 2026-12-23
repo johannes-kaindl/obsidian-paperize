@@ -170,7 +170,7 @@ On desktop, Paperize renders your note the way Obsidian shows it, then prints it
 
 Page size, margins, title, metadata, page numbers, footer, page-break marker and the pagination switches apply to every profile. Page numbers and the footer need Obsidian on Chromium 131 or newer; on an older installation Paperize still uses the theme-style path, leaves them out and says so once per session.
 
-**Where this was checked:** see [docs/SMOKE.md](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/docs/SMOKE.md). **Not checked:** Windows, iPhone and iPad with a chosen theme, Obsidian installations older than Chromium 131.
+**Where this was checked:** see [docs/SMOKE.md](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/docs/SMOKE.md). **Not checked:** Windows, iPhone and iPad with a chosen theme, Obsidian installations older than Chromium 128.
 
 ## How it works
 
