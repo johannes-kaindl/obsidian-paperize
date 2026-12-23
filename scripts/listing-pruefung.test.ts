@@ -20,6 +20,11 @@ describe('PDF-Prüfung der Store-Aufnahmen', () => {
     expect(pdfBefunde('plain', TEXT_DRUCK, leseSchriften(DRUCK)).length).toBeGreaterThan(0);
   });
 
+  it('erlaubt der Vektor-Engine ihre Standardschriften, auch Courier für Code', () => {
+    const mitCode = `${VEKTOR}Courier-Bold  Type 1  WinAnsi  no  no  no  6  0\n`;
+    expect(pdfBefunde('plain', TEXT_VEKTOR, leseSchriften(mitCode))).toEqual([]);
+  });
+
   it('meldet fehlenden Titel, Satz und fehlende Schrift', () => {
     expect(pdfBefunde('plain', '', [])).toEqual(['Text ohne "Trail Notes"', 'Text ohne "Three short walks."', 'pdffonts nennt keine Schrift']);
   });

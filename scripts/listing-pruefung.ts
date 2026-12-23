@@ -17,7 +17,7 @@ export function leseSchriften(ausgabe: string): PdfSchrift[] {
     .map((t) => ({ name: t[0] ?? '', eingebettet: t[t.length - 5] === 'yes' }));
 }
 
-/** Befunde zu einem PDF, leer = in Ordnung. Die Schriften trennen die beiden Wege: Chromium bettet ein, die Vektor-Engine nennt nur Helvetica. */
+/** Befunde zu einem PDF, leer = in Ordnung. Die Schriften trennen die beiden Wege: Chromium bettet ein, die Vektor-Engine nennt nur uneingebettete Standardschriften (Helvetica, Courier für Code, Times). */
 export function pdfBefunde(weg: Weg, text: string, schriften: PdfSchrift[]): string[] {
   const flach = text.replace(/\s+/g, ' ');
   const befunde: string[] = [];
@@ -28,7 +28,7 @@ export function pdfBefunde(weg: Weg, text: string, schriften: PdfSchrift[]): str
     for (const teil of ['Start', 'Hut', 'Lake']) if (!flach.includes(teil)) befunde.push(`Diagramm ohne Beschriftung "${teil}"`);
     for (const teil of ['flowchart', '[Formula', '\\cdot']) if (flach.includes(teil)) befunde.push(`Quelltext "${teil}" steht im Desktop-PDF`);
   } else {
-    for (const s of schriften) if (s.eingebettet || !s.name.startsWith('Helvetica')) befunde.push(`Schrift ${s.name} gehört nicht zur Vektor-Engine`);
+    for (const s of schriften) if (s.eingebettet || !/^(Helvetica|Courier|Times)/.test(s.name)) befunde.push(`Schrift ${s.name} gehört nicht zur Vektor-Engine`);
   }
   return befunde;
 }
