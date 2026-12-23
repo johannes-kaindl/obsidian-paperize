@@ -16,3 +16,6 @@ tools/sample-output.pdf
 .gui-smoke.mjs
 .print-matrix.mjs
 .shots.mjs
+.listing.mjs
+# Aufnahmen für die Store-Bilder (scripts/listing.ts)
+out/

@@ -131,3 +131,31 @@ Screenshot erscheint. Die Zeile oben sagt das jetzt, statt es zu versprechen.
 ### `settings-all.png` — der Fehler saß im Maßstab, nicht im Versatz
 
 Die Kacheln waren richtig versetzt (der Anker-Versatz stimmte in jedem Lauf), aber beim Zusammensetzen galt ein festes `dpr = 2`. `capture(…, 2)` liefert auf einem Retina-Display jedoch 4 Pixel je CSS-Pixel (Geräte-Skalierung 2 mal `clip.scale` 2), die Kacheln lagen dadurch nur halb so weit auseinander, überlappten und ließen ganze Zeilen fehlen. Der Maßstab wird jetzt aus der Kachelbreite gemessen. Gefunden, indem eine einzelne Kachel aufgenommen und ihre Pixelmaße mit dem Layout verglichen wurden — nicht durch weiteres Drehen am Stapeln. Das Bild ist noch nicht in die README eingebettet (Klasse `detail`, klickbare Vorschau).
+
+## Store listing
+
+The pictures for the Obsidian store and the README clip are composed in clipwerk (`plugins/paperize/`) from recordings of this repo, made by `scripts/listing.ts` (`npm run listing`). It does not touch the images above. The output (`out/listing/`) is not tracked; next to each picture lies a JSON file with its size, the font size of the main spot, commit, versions and date.
+
+State: default theme in dark, no status bar, plugin settings as shipped. The PDF is shown in Obsidian's own PDF viewer and is a white page (print profile *black and white*). The sample note is `fixture/listing/Trail Notes.md` (invented, about 20 characters per line). The driver moves the other files of the staging vault aside, writes this note, and puts everything back at the end.
+
+**Every PDF is checked before a picture of it is taken** (`pdftotext`, `pdffonts`, Poppler): it contains the title *Trail Notes* and the sentence *Three short walks.* A desktop PDF embeds all its fonts, carries the labels of the diagram and no Mermaid or LaTeX source; a mobile PDF uses the unembedded Helvetica of the vector engine. A recording whose state does not come about writes nothing, and the run ends red.
+
+**The phone pictures are not taken on a phone.** They come from Obsidian's mobile emulation (440 × 956, iPhone Pro Max). The emulation is still the desktop app, so the driver **forces the vector path** (`desktopPrint = null`, as `shots.ts` does for `degradation.png`) and removes the two desktop-only commands (*as in Obsidian*, *black and white*), which the plugin does not register on iPhone and iPad. The comparison with a real iPhone is made by hand before these pictures are used.
+
+| Recording | Must show |
+|---|---|
+| `ergebnis` | The exported PDF in the viewer, title and first lines. |
+| `vorher`, `nachher` | The note in reading view (dark), and the same content as PDF page. |
+| `callout`, `tabelle`, `formel`, `diagramm` | The desktop PDF scrolled to the callout, the table, the formula, the Mermaid diagram. Formula and diagram are used only if they look clean in the picture. |
+| `palette` | The command palette with the three export commands, over the note. |
+| `export/` | Sequence: note with ribbon and file explorer, click the ribbon icon, the notice, *PDF saved* and the new file in the explorer, click the file, the PDF page. |
+| `ergebnis-mobil`, `vorher-mobil` | PDF page and note on the phone (vector path). |
+| `callout-mobil`, `tabelle-mobil`, `aufgaben-mobil` | The vector PDF scrolled to the callout, the table, the task list. |
+| `palette-mobil` | The command palette with the one export command of the phone. |
+
+The clip needs the text of the PDF page at 26 px or more. The driver measures it and takes the first step that reaches it: a narrower window, then a larger font in the export through the setting **Custom CSS** (**Print size** only acts on the vector path), then a click on **Zoom in** as a visible part of the sequence. `export/sequenz.json` records which one was used (`eigenes_css`, `zoom_in`), the measured waiting time (`wartezeit_ms`) and the rectangles of the clicked spots in image pixels (`stellen`).
+
+```bash
+npm run build && npm run shots -- --setup
+npm run listing -- --port <port>                  # everything; --only ergebnis,export for a selection
+```
