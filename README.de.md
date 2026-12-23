@@ -21,7 +21,7 @@ Ein Obsidian-Plugin, das die aktive Notiz als sauberes, textselektierbares **PDF
 
 ## Voraussetzungen
 
-- **Obsidian 1.15.1** oder neuer.
+- **Obsidian 1.16.2** oder neuer.
 - Desktop **und** iPhone/iPad — auf beiden ein echtes PDF; das PDF im Theme-Stil ist ein Desktop-Feature.
 - Sonst nichts: keine externe PDF-Bibliothek und keine Begleit-App. Netzzugriffe nur für das, was [Datenschutz & Sicherheit](#datenschutz--sicherheit) nennt.
 
@@ -64,7 +64,7 @@ Beginnt die Notiz mit einer **eigenen Überschrift**, bleibt diese stehen und da
 
 ## Kommandozeile
 
-Das Plugin ergänzt zwei Befehle an Obsidians Kommandozeile (sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein; es gibt sie seit Obsidian 1.12.2, und dieses Plugin braucht ohnehin 1.15.1). Aufruf als `obsidian <befehl>`, gegen die laufende Desktop-App, die Antworten sind englisch. `vault=<name>` steht **vor** dem Befehl und wählt den Vault: In einem Vault, der nicht der Standard-Vault ist, antwortet ein Plugin-Befehl ohne diese Angabe `Error: Command … not found`. Der Exit-Code der Kommandozeile ist auch bei Fehlern 0; ein Fehler ist eine Zeile, die mit `Error:` beginnt, oder mit `format=json` eine Antwort mit `"ok":false`.
+Das Plugin ergänzt zwei Befehle an Obsidians Kommandozeile (sie muss in Obsidians allgemeinen Einstellungen eingeschaltet sein; es gibt sie seit Obsidian 1.12.2, und dieses Plugin braucht ohnehin 1.16.2). Aufruf als `obsidian <befehl>`, gegen die laufende Desktop-App, die Antworten sind englisch. `vault=<name>` steht **vor** dem Befehl und wählt den Vault: In einem Vault, der nicht der Standard-Vault ist, antwortet ein Plugin-Befehl ohne diese Angabe `Error: Command … not found`. Der Exit-Code der Kommandozeile ist auch bei Fehlern 0; ein Fehler ist eine Zeile, die mit `Error:` beginnt, oder mit `format=json` eine Antwort mit `"ok":false`.
 
 | Befehl | Parameter | Wirkung |
 | --- | --- | --- |

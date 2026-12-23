@@ -24,7 +24,7 @@ An Obsidian plugin that exports the active note as a clean, text-selectable **PD
 
 ## Requirements
 
-- **Obsidian 1.15.1** or newer.
+- **Obsidian 1.16.2** or newer.
 - Desktop **and** iPhone/iPad — a real PDF on both; the theme-style PDF is a desktop feature.
 - Nothing else: no external PDF library and no companion app. Network access only for what [Privacy & security](#privacy--security) names.
 
@@ -67,7 +67,7 @@ If the note **starts with its own heading**, that heading stays where it is and 
 
 ## Command line
 
-The plugin adds two commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.15.1 anyway). They run as `obsidian <command>`, work against the running desktop app and answer in English. Put `vault=<name>` **in front of** the command to pick a vault: in a vault that is not the default one, a plugin command without it answers `Error: Command … not found`. The exit code of the command line is 0 also when a call fails; an error is a line that starts with `Error:`, or with `format=json` an answer with `"ok":false`.
+The plugin adds two commands to Obsidian's command line interface (it has to be switched on in Obsidian's general settings; the interface exists since Obsidian 1.12.2, and this plugin needs 1.16.2 anyway). They run as `obsidian <command>`, work against the running desktop app and answer in English. Put `vault=<name>` **in front of** the command to pick a vault: in a vault that is not the default one, a plugin command without it answers `Error: Command … not found`. The exit code of the command line is 0 also when a call fails; an error is a line that starts with `Error:`, or with `format=json` an answer with `"ok":false`.
 
 | Command | Parameters | What it does |
 | --- | --- | --- |

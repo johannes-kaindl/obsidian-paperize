@@ -4,6 +4,14 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Changed
+
+- Requires Obsidian 1.16.2 or later.
+
+### Fixed
+
+- Docs: the plugin description no longer says the PDF holds just the note's content.
+
 ### Documentation
 
 - README, SECURITY and docs now describe network access, added page elements, simplified elements and dropped characters the way the plugin behaves.
