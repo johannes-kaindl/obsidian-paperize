@@ -6,7 +6,7 @@ An Obsidian plugin that exports the active note as a clean, text-selectable **PD
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/obsidian-paperize?label=release)](https://github.com/johannes-kaindl/obsidian-paperize/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%20(Desktop%20%7C%20iOS)-lightgrey)
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/hero.png" alt="The note in Obsidian's reading view on the left, the exported PDF open in Obsidian's own PDF viewer on the right, showing the same content as a clean document" width="600">
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/hero-clip.webp" width="800" alt="The note Trail Notes in Obsidian; a click on the ribbon icon exports it, Trail Notes.pdf appears in the file list, a click opens it as a white page and the view zooms in"></p>
 
 ## Features
 

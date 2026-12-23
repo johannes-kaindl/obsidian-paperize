@@ -39,7 +39,7 @@
  * npm run build && npm run shots -- --setup    # Vault aus docs/images/fixture/
  * # Obsidian starten, Vault öffnen, Vertrauen bestätigen
  * npm run deploy                               # der Treiber nimmt auf, was IM VAULT liegt
- * npm run shots -- --only hero.png             # ein Bild pro Start
+ * npm run shots -- --only degradation.png      # ein Bild pro Start
  * npm run shots -- --list
  * ```
  *
@@ -257,7 +257,7 @@ async function seitenAusschnitt(cdp: Cdp): Promise<Rect | null> {
 
 interface Shot {
   name: string;
-  klasse: 'hero' | 'feature' | 'detail';
+  klasse: 'feature' | 'detail';
   /** Braucht das Motiv Obsidians Einstellungen-Fenster (ab 1.13 ein eigenes Dokument)? */
   imSettingsFenster?: boolean;
   /** Ausschnitt zum Aufnehmen — oder ein **fertiges** Bild, wenn das Motiv größer ist als
@@ -266,19 +266,6 @@ interface Shot {
 }
 
 const SHOTS: Shot[] = [
-  {
-    name: 'hero.png',
-    klasse: 'hero',
-    async run(cdp) {
-      await grundzustand(cdp);
-      if (!(await openExisting(cdp, NOTIZ, 'preview'))) return null;
-      await closeExtraLeaves(cdp);
-      if (!(await exportieren(cdp, PDF))) return null;
-      if (!(await splitNotizUndPdf(cdp, NOTIZ, PDF))) return null;
-      await clearNotices(cdp);
-      return hauptbereich(cdp);
-    },
-  },
   {
     name: 'degradation.png',
     klasse: 'feature',

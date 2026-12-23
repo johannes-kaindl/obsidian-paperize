@@ -11,7 +11,7 @@ den workspace-weiten Bild-Standard.
 
 | Datei | Klasse | referenziert von | muss zeigen |
 |---|---|---|---|
-| `hero.png` | hero (820) | README-Kopf, beide Sprachen | Die Notiz im Lesemodus **links**, das daraus erzeugte PDF im Obsidian-PDF-Viewer **rechts**. Das ist das ganze Versprechen in einem Bild: derselbe Inhalt, einmal als Notiz, einmal als Dokument — kein Druckdialog dazwischen. Beide Seiten müssen **denselben** Text zeigen, sonst behauptet das Bild etwas Falsches. |
+| `hero-clip.webp` | hero-video | README-Kopf, beide Sprachen | Der README-Clip aus clipwerk (`plugins/paperize`, gebaut mit `bin/plugin-stueck paperize`), aus der Aufnahme `export/` (§ Store listing): die Notiz, Klick auf das Symbol im Ribbon, das PDF erscheint in der Dateiliste, Klick darauf, Zoom. Notiz und PDF tragen **denselben** Text, dazwischen steht kein Druckdialog. Jede Handlung wird neben ihrer Stelle angesagt, bevor sie geschieht. 11,5 s, 1280 px breit, animiertes WebP. Nicht von `npm run shots` aufgenommen. |
 | `settings-output.png` | feature (820) | „Configuration“ | Die Unterseite **Storage** im Auslieferungszustand: Ausgabeziel, „Open the PDF after export“ und **Filename template** mit Vorschau. ⚠️ Das *geöffnete* Dropdown mit allen vier Zielen ist nicht aufnehmbar — Obsidians Dropdown ist ein natives `<select>`, seine Liste ein OS-Menü. Grund für das eigene Bild: das Ausgabeziel existierte seit 0.1.0 und war in einer flachen Liste unauffindbar. |
 | `settings-all.png` | feature (820) | „Configuration“ | Die **Übersicht** des Settings-Tabs: Hilfe-Zeile und die sechs Bereiche (Page, Typography, Content, Pagination, Storage, Appearance) mit Kurzbeschreibung, ganz im Bild. |
 | `filename-versions.png` | feature (820) | „Filename scheme" | Den Datei-Explorer mit `Quarterly Field Report v1.pdf` **und** `… v2.pdf` neben der Notiz, beide als PDF erkennbar. Ohne das zweite PDF wäre das Bild leer von Aussage: der Punkt ist, dass zweimal exportieren **nicht** überschreibt. (Das Schema-Feld steht nicht mit im Bild — es liegt ab 1.13 in einem eigenen Fenster; `settings-output.png` zeigt es.) |
@@ -47,7 +47,7 @@ npm run build
 npm run shots -- --setup        # Vault aus diesem Fixture bauen
 # Obsidian neu starten, Vault öffnen, Plugin aktivieren
 npm run deploy                  # der Treiber nimmt auf, was im Vault liegt — nicht den Arbeitsbaum
-npm run shots -- --only hero    # ein Bild pro Obsidian-Start
+npm run shots -- --only degradation.png    # ein Bild pro Obsidian-Start
 npm run shots:check
 ```
 

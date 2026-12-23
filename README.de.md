@@ -6,7 +6,7 @@ Ein Obsidian-Plugin, das die aktive Notiz als sauberes, textselektierbares **PDF
 
 [![License: AGPL-3.0](https://img.shields.io/badge/license-AGPL--3.0--or--later-blue.svg)](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/LICENSE) [![Docs: CC BY-SA 4.0](https://img.shields.io/badge/docs-CC%20BY--SA%204.0-lightgrey.svg)](https://github.com/johannes-kaindl/obsidian-paperize/blob/main/LICENSE-DOCS) [![Release](https://img.shields.io/github/v/release/johannes-kaindl/obsidian-paperize?label=release)](https://github.com/johannes-kaindl/obsidian-paperize/releases) ![Platform](https://img.shields.io/badge/platform-Obsidian%20(Desktop%20%7C%20iOS)-lightgrey)
 
-<img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/hero.png" alt="Links die Notiz in Obsidians Lesemodus, rechts das erzeugte PDF in Obsidians eigenem PDF-Betrachter — derselbe Inhalt als sauberes Dokument" width="600">
+<p align="center"><img src="https://raw.githubusercontent.com/johannes-kaindl/obsidian-paperize/main/docs/images/hero-clip.webp" width="800" alt="Die Notiz „Trail Notes“ in Obsidian; ein Klick auf das Symbol im Ribbon exportiert sie, „Trail Notes.pdf“ erscheint in der Dateiliste, ein Klick öffnet es als weiße Seite, dann wird hineingezoomt"></p>
 
 ## Funktionen
 
