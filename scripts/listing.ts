@@ -362,6 +362,7 @@ async function sequenz(cdp: Cdp, herkunft: Herkunft): Promise<string> {
     { key: 'Saved', kind: 'key', target: 'explorer', halt: 0.8, aktion: async () => {
       await warte('„PDF saved“', `${hinweis('/PDF saved/')} && document.querySelector('.nav-file-title[data-path="${PDF}"]')`);
       herk.wartezeit_ms = Date.now() - geklickt;
+      await sleep(700); // der Hinweis fährt noch ein; das Bild zeigt ihn ganz
     } },
     { key: 'Open', kind: 'key', target: 'explorer', halt: 0.8, aktion: async () => {
       await warte('das Ende der Hinweise', '!document.querySelector(".notice")', 20_000);
