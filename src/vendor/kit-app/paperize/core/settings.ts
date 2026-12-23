@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/paperize/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/paperize/core/settings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — Einstellungen, reiner Teil (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/settings.ts`: Typ, Vorgaben, Sektionen).
 // Die Einstellungen, die der Export liest, trägt `NotePdfSettings` (Kit-Modul `note-export-core`); hier kommen das Ausgabeziel, das Dateischema und die Druckgröße dazu.
 import { DEFAULT_FILENAME_TEMPLATE, normalizeDesktopProfile, type DesktopProfile, type NotePdfSettings } from "../../../kit/pdf/note-export-core";
@@ -31,6 +31,8 @@ export interface PaperizeSettings extends Omit<NotePdfSettings, "baseSizePt"> {
   openAfter: boolean;
   /** Dateiname-Schema, Platzhalter siehe `note-export-core` (`{title} {date} {time} {folder} {version}`). */
   filenameTemplate: string;
+  /** Aufbau der Einstellungsseite (Kit `settings-overview`); ein gemeinsamer Wert des Settings Assistant geht vor. */
+  settingsLayout: string;
 }
 
 export const DEFAULT_SETTINGS: PaperizeSettings = {
@@ -58,8 +60,10 @@ export const DEFAULT_SETTINGS: PaperizeSettings = {
   keepImagesTogether: true,
   keepCodeTogether: true,
   headingKeepWithLines: 2,
+  settingsLayout: "jump",
 };
 
+// Bewusst `mergeSettings` statt `validateSettings`: unbekannte Schlüssel (aus einer neueren Version, per Sync) bleiben erhalten, und die Migrationen lesen die Altschlüssel.
 /** Die gespeicherten Daten als Einstellungen. `mergeSettings` statt Spread: `{ ...DEFAULT_SETTINGS }` teilte verschachtelte Werte mit den Vorgaben.
  *  Das frühere `uiCollapsed` (Auf-/Zu-Zustand der einklappbaren Sektionen, die es seit der deklarativen Seite nicht mehr gibt) wird beim Laden verworfen und fehlt nach dem nächsten Speichern.
  *  Das frühere `desktopProfile` (bis 0.7.x) wird zum Druckprofil (`paper` → `mono`, dasselbe PDF) und verschwindet beim nächsten Speichern.

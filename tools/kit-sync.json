@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.161.1"
+      "ref": "0.164.0"
     },
     "code-kit": {
-      "ref": "0.131.1"
+      "ref": "0.133.0"
     }
   },
   "targets": [
@@ -35,6 +35,10 @@
         [
           "../vendor/code-kit/pure/",
           "./"
+        ],
+        [
+          "../vendor/code-kit/web/",
+          "./"
         ]
       ]
     },
@@ -62,7 +66,8 @@
         "iso-date",
         "list-summary",
         "string-list",
-        "validate-input"
+        "validate-input",
+        "svg-size"
       ]
     },
     {
@@ -85,7 +90,10 @@
         "settings-overview",
         "cli-export",
         "setting-rows",
-        "external-settings"
+        "external-settings",
+        "mermaid-svg",
+        "raster-canvas",
+        "rasterize-svg"
       ],
       "rewrite": [
         [
@@ -94,6 +102,10 @@
         ],
         [
           "../pure/",
+          "../kit/"
+        ],
+        [
+          "../vendor/code-kit/web/",
           "../kit/"
         ]
       ]
@@ -104,7 +116,14 @@
       "from": "src/ts/web",
       "modules": [
         "collect-css",
-        "macrotask-pause"
+        "macrotask-pause",
+        "svg-guard"
+      ],
+      "rewrite": [
+        [
+          "../pure/",
+          "./"
+        ]
       ]
     },
     {
@@ -122,6 +141,16 @@
       "from": "src/pure",
       "modules": [
         "print-css"
+      ],
+      "rewrite": [
+        [
+          "../vendor/code-kit/pure/",
+          "./"
+        ],
+        [
+          "../vendor/code-kit/web/",
+          "./"
+        ]
       ]
     },
     {
@@ -136,6 +165,14 @@
         [
           "../vendor/code-kit/pure/",
           "../kit/"
+        ],
+        [
+          "../vendor/code-kit/web/",
+          "../kit/"
+        ],
+        [
+          "../pure/",
+          "../kit/"
         ]
       ]
     },
@@ -149,6 +186,10 @@
       "rewrite": [
         [
           "../vendor/code-kit/pure/",
+          "./"
+        ],
+        [
+          "../vendor/code-kit/web/",
           "./"
         ]
       ]
@@ -312,6 +353,10 @@
       "rewrite": [
         [
           "../vendor/code-kit/pure/",
+          "./"
+        ],
+        [
+          "../vendor/code-kit/web/",
           "./"
         ]
       ]

@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/paperize/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/paperize/strings.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — UI-Texte (EN kanonisch, DE Übersetzung; Kit-Konvention `…_STRINGS_EN/DE`). Aus obsidian-paperize@0.6.2 `src/i18n/strings.ts` gehoben (Welle 40, Umzugs-Pilot).
 // Schlüssel-Namensräume: cmd.* · notice.* · confirm.* · file.* · pdf.placeholder.* · settings.*. EN und DE MÜSSEN dieselben Schlüssel tragen (Test `tests/apps/paperize/strings.test.ts`).
 // Entfallen gegenüber dem Träger, mit Grund: die vier `settings.help.*` (die Hilfe-Zeile nimmt die Kit-Texte, `helpSettingDefinitionFor`), `notice.exporting` und `notice.exportCancel` (der Fortschritts-Hinweis des Kits trägt
@@ -22,6 +22,7 @@ export const PAPERIZE_STRINGS_EN: Record<string, string> = {
   "notice.exportFailed": "PDF export failed (see console).",
   "notice.nothingToExport": "Nothing to export.",
   "notice.simplified": "PDF created. {0} element(s) were simplified (e.g. formulas, diagrams).",
+  "notice.droppedChars": "PDF created. {0} character(s) are missing: the standard font does not have them.",
   "notice.saved": "PDF saved: {0}",
   "notice.exportCancelled": "PDF export cancelled.",
   "notice.exportBusy": "A PDF export is already running.",
@@ -111,6 +112,7 @@ export const PAPERIZE_STRINGS_DE: Record<string, string> = {
   "notice.exportFailed": "PDF-Export fehlgeschlagen (siehe Konsole).",
   "notice.nothingToExport": "Nichts zu exportieren.",
   "notice.simplified": "PDF erstellt. {0} Element(e) wurden vereinfacht dargestellt (z. B. Formeln, Diagramme).",
+  "notice.droppedChars": "PDF erstellt. {0} Zeichen fehlen: Die Standardschrift hat sie nicht.",
   "notice.saved": "PDF gespeichert: {0}",
   "notice.exportCancelled": "PDF-Export abgebrochen.",
   "notice.exportBusy": "Ein PDF-Export läuft bereits.",

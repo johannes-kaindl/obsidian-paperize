@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/paperize/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/paperize/obsidian/settings-tab.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — Settings-Tab (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/settings.ts`, Teil Tab; Welle 43: Bereiche über die Kit-Übersicht). Deklarativ: `getSettingDefinitions()` ist die ganze Seite, Obsidian (Floor 1.15.1)
 // zeichnet sie selbst; ein `display()` und der Nachzeichner der klassischen Setting-API sind entfallen (samt einklappbaren Sektionen, die es nur dort gab). Die Seite besteht aus Bereichen (`areas()`, Kit `settingsOverviewDefinitions`): die Fachbereiche des PDF
 // (Seite, Typografie, Inhalt, Umbruch), dann Ablage (Ausgabeziel, Dateinamen-Schema) und Darstellung (Theme, Druckprofil, eigenes CSS, Schrift, Druckgröße). Wer eine Einstellung hinzufügt, ergänzt `areas()`. Die Hilfe-Zeile setzt die Übersicht.
@@ -30,7 +30,7 @@ export class PaperizeSettingTab extends PluginSettingTab {
 
   constructor(app: App, plugin: Plugin, private host: PaperizeSettingsHost) {
     super(app, plugin);
-    installSettingsOverviewRefresh(this, () => this.areas());
+    installSettingsOverviewRefresh(this, () => this.areas(), plugin);
   }
 
   private get lang(): "en" | "de" { return getLang() === "de" ? "de" : "en"; }
@@ -151,7 +151,15 @@ export class PaperizeSettingTab extends PluginSettingTab {
 
   /** Die ganze Seite: Hilfe-Zeile und Bereiche (Kit). Bei jedem Zeichnen neu gelesen. */
   getSettingDefinitions(): SettingDefinitionItem[] {
-    return settingsOverviewDefinitions({ help: { repo: PAPERIZE_REPO }, areas: this.areas(), lang: this.lang });
+    return settingsOverviewDefinitions({ help: { repo: PAPERIZE_REPO }, areas: this.areas(), lang: this.lang, layout: {
+      tab: this,
+      value: () => this.host.settings.settingsLayout,
+      onChange: async (value) => {
+        const before = this.host.settings.settingsLayout;
+        this.host.settings.settingsLayout = value;
+        try { await this.host.saveSettings(); } catch (e) { this.host.settings.settingsLayout = before; throw e; }
+      },
+    } });
   }
 
   getControlValue(key: string): unknown {

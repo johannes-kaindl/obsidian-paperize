@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/obsidian/note-pdf-export.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/obsidian/note-pdf-export.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Notiz als PDF, Verdrahtung mit Obsidian (Welle 40, Umzugs-Pilot obsidian-paperize; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/export-desktop.ts` und `main.ts` `renderVector`, `decodeImage`).
 //
 // Zwei Wege, ein Ergebnis in Bytes; Ablauf, Ausgabeziel, Fortschritt und Texte gehören dem Verbraucher:
@@ -29,6 +29,7 @@ import { domToIrSync, resolveImages, type PdfPlaceholders } from "../kit/pdf/dom
 import { extractCodeBlocks, parseCodePlaceholder } from "../kit/pdf/code-blocks";
 import { imageToJpeg } from "../kit/pdf/image";
 import { renderPdf } from "../kit/pdf";
+import { countDroppedChars } from "../kit/pdf/dropped-chars";
 import type { Block } from "../kit/pdf/ir";
 import {
   NOTE_PDF_BREAK_CLASS, buildMetadataEntries, desktopExtraCss, leadingH1, printBackgroundFor, profileBodyClass, renderWidthPx, settingsToLayoutOptions,
@@ -39,6 +40,9 @@ import { realClock } from "./clock";
 import { inlineImages } from "./inline-images";
 import { loadExternalLinkIcon } from "./external-link-icon";
 import { resolveLinkTarget } from "./resolve-link";
+import { renderMermaidSvg } from "./mermaid-svg";
+import { rasterizeSvg } from "./rasterize-svg";
+import { parseViewBoxSize } from "../kit/svg-size";
 import { withRenderedNote, type RenderNoteFinding } from "./render-note";
 import type { printHtmlToPdf } from "./print-to-pdf";
 
@@ -272,8 +276,45 @@ export async function decodeNoteImage(app: App, src: string, file: TFile, warn: 
   } catch (e) { warn("note-pdf-export: image decode failed", e); return null; }
 }
 
-/** Der Vektor-Weg (Core-14-Engine): iPhone, iPad und Rückfall am Desktop. `unsupported` zählt die Elemente, die als Platzhalter im PDF stehen. */
-export async function renderVectorNotePdf(input: VectorNotePdfInput): Promise<{ bytes: Uint8Array; unsupported: number }> {
+const MERMAID_MAX_WIDTH_PX = 2000;
+
+/** Ein Mermaid-Diagramm als JPEG, doppelt so fein wie seine Eigengröße (für zu teure Zeichnungen einfach); `null`, wenn Zeichnen oder Rastern scheitert. */
+async function mermaidImage(source: string, warn: NotePdfWarn): Promise<Extract<Block, { type: "image" }> | null> {
+  // Helles Grundthema: das Bild steht auf weißem Papier, ein dunkles Fenster lieferte sonst helle Schrift. Eine eigene Angabe der Quelle (`%%{init}%%`, Frontmatter) bleibt.
+  const themed = /^\s*(---|%%\{)/.test(source) ? source : `%%{init: {"theme": "default"}}%%\n${source}`;
+  const drawn = await renderMermaidSvg(themed);
+  if (!drawn.ok) { warn(`note-pdf-export: mermaid diagram not drawn (${drawn.kind}: ${drawn.detail})`, drawn); return null; }
+  const box = parseViewBoxSize(/viewBox="([^"]+)"/.exec(drawn.svg)?.[1]);
+  if (!box) { warn("note-pdf-export: mermaid diagram has no viewBox", drawn.id); return null; }
+  for (const scale of [2, 1]) {
+    const width = Math.max(1, Math.round(Math.min(box.w * scale, MERMAID_MAX_WIDTH_PX)));
+    const height = Math.max(1, Math.round((width * box.h) / box.w));
+    const r = await rasterizeSvg(drawn.svg, { format: "jpeg", quality: 0.92, width, height });
+    if (r.ok) return { type: "image", data: r.bytes, wPx: r.width, hPx: r.height, widthPx: Math.max(1, Math.round(box.w)), alt: "Mermaid" };
+    if (r.kind !== "too-costly" || scale === 1) { warn(`note-pdf-export: mermaid diagram not rasterized (${r.kind}: ${r.detail})`, r); return null; }
+  }
+  return null;
+}
+
+/** Ersetzt die Codeblöcke der Sprache `mermaid` (auch in Zitat, Callout und Liste) durch ihr gezeichnetes Bild; was nicht gelingt, bleibt Codekasten. Ein JPEG nur, wenn das Ergebnis auf dieser Plattform lesbar ist. */
+export async function drawNoteMermaid(blocks: Block[], checkpoint: NotePdfCheckpoint, warn: NotePdfWarn = consoleWarn): Promise<Block[]> {
+  const out: Block[] = [];
+  for (const b of blocks) {
+    if (b.type === "code" && b.lang === "mermaid") {
+      await checkpoint();
+      out.push((await mermaidImage(b.text, warn)) ?? b);
+    } else if (b.type === "blockquote" || b.type === "callout") out.push({ ...b, blocks: await drawNoteMermaid(b.blocks, checkpoint, warn) });
+    else if (b.type === "list") {
+      const items = [];
+      for (const it of b.items) items.push(it.children ? { inlines: it.inlines, children: await drawNoteMermaid(it.children, checkpoint, warn) } : it);
+      out.push({ ...b, items });
+    } else out.push(b);
+  }
+  return out;
+}
+
+/** Der Vektor-Weg (Core-14-Engine): iPhone, iPad und Rückfall am Desktop. `unsupported` zählt die Elemente, die als Platzhalter im PDF stehen, `droppedChars` die Zeichen, die der Standardschrift fehlen und nirgends im PDF stehen. */
+export async function renderVectorNotePdf(input: VectorNotePdfInput): Promise<{ bytes: Uint8Array; unsupported: number; droppedChars: number }> {
   const { app, file, body, title, settings, dateStr, checkpoint, placeholders } = input;
   const warn = input.warn ?? consoleWarn;
   // Markdown → abgehängter DOM mit Obsidians eigenem Parser.
@@ -314,10 +355,12 @@ export async function renderVectorNotePdf(input: VectorNotePdfInput): Promise<{ 
   if (input.theme?.calloutColors) options.callout = { colors: input.theme.calloutColors };
 
   // Frontmatter als saubere Metadaten-Liste oben (nach dem Titel).
-  const blocks: Block[] = resolved.blocks;
+  const blocks: Block[] = await drawNoteMermaid(resolved.blocks, checkpoint, warn);
   if (settings.showFrontmatter) {
     const entries = buildMetadataEntries(app.metadataCache.getFileCache(file)?.frontmatter);
     if (entries.length) blocks.unshift({ type: "metadata", entries });
   }
-  return { bytes: renderPdf(blocks, options), unsupported: totalUnsupported };
+  const hf = options.frame.runningHeaderFooter;
+  const printed = [options.frame.title, hf?.left, hf?.center, hf?.right].filter((t): t is string => !!t);
+  return { bytes: renderPdf(blocks, options), unsupported: totalUnsupported, droppedChars: countDroppedChars(blocks, [...new Set(printed)]) };
 }

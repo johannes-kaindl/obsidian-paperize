@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/paperize/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/paperize/obsidian/cli.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 /** Die Befehle von Paperize am Obsidian-CLI (Vertrag: code-kit `cli-contract`, Anmeldung: obsidian-kit `cli-actions`): `paperize:status`, `paperize:export` und lesend `paperize:check`. Der Handler übersetzt nur: Probelauf und Export sind
  *  dieselben wie bei Befehl und Ribbon (`PaperizeApp.planExport`, `exportNote`). Die Texte sind Englisch und laufen nicht über die Sprachtexte des Plugins.
  *
@@ -45,6 +45,7 @@ interface Asked {
   settings: PaperizeSettings;
 }
 
+// Nicht `cliChoiceParam`: der Altname `paper` wird noch angenommen, soll aber in der Fehlermeldung nicht als Wahl stehen.
 function profileOf(app: PaperizeApp, settings: PaperizeSettings, given: string | undefined): DesktopProfile {
   if (given === undefined) return settings.printProfile;
   if (given !== "screen" && given !== "color" && given !== "mono" && given !== "paper") throw new CliActionError("usage", `profile "${given}" is not screen, color or mono`);
@@ -105,11 +106,12 @@ async function runExport(app: PaperizeApp, call: CliCall): Promise<CliOutcome> {
         details: [
           ...(result.fellBack ? ["The desktop print path failed: written in the plain style, the profile had no effect."] : []),
           ...(result.simplified > 0 ? [`Simplified in the plain style: ${result.simplified} element(s).`] : []),
+          ...(result.droppedChars > 0 ? [`Characters missing from the PDF (not in the standard font): ${result.droppedChars}.`] : []),
           ...result.themeNotes.map((n) => themeNoteText(n, "en")),
         ],
         effect: result.replaced ? "changed" : "created",
         paths: [result.path],
-        data: { note: file.path, output_destination: outputName(app, settings), replaced: result.replaced, theme: cliStateText(result.theme), ...lookData(result.engine, profile), fell_back: result.fellBack, simplified: result.simplified },
+        data: { note: file.path, output_destination: outputName(app, settings), replaced: result.replaced, theme: cliStateText(result.theme), ...lookData(result.engine, profile), fell_back: result.fellBack, simplified: result.simplified, dropped_chars: result.droppedChars },
       };
   }
 }

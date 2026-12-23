@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.161.1, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.164.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — der Ablauf (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/main.ts` und `output.ts`): aktive Notiz lesen, Ziel auflösen, bei Bedarf fragen, Fortschritt zeigen, rendern (Desktop-Druck oder Vektor),
 // schreiben. Die Wege selbst sind das Kit-Modul `note-pdf-export`; hier steht, was Paperize darüber legt.
 //
@@ -107,6 +107,8 @@ export interface SavedPdf {
   fellBack: boolean;
   /** Elemente, die die Vektor-Engine nur vereinfacht darstellt. */
   simplified: number;
+  /** Zeichen, die der Standardschrift fehlen und nirgends im PDF stehen (nur Vektor-Engine). */
+  droppedChars: number;
   /** Anzeigename des geltenden Themes. */
   theme: string;
   /** Was am Theme nicht so wirkte, wie gewählt. */
@@ -219,6 +221,7 @@ export class PaperizeApp implements PaperizeSettingsHost {
       const engineSettings = exportSettings(s);
       let bytes: Uint8Array | null = null;
       let totalUnsupported = 0;
+      let droppedChars = 0;
       let fellBack = false;
       const unfinished = new Set<string>();
       const warn: NotePdfWarn = (message, detail) => {
@@ -243,6 +246,7 @@ export class PaperizeApp implements PaperizeSettingsHost {
         const vector = await renderVectorNotePdf({ app: this.app, file, body, title, settings: engineSettings, dateStr, checkpoint, placeholders: buildPdfPlaceholders(), theme: look.vector, warn });
         bytes = vector.bytes;
         totalUnsupported = vector.unsupported;
+        droppedChars = vector.droppedChars;
       }
 
       progress.setPhase("writing");
@@ -252,9 +256,10 @@ export class PaperizeApp implements PaperizeSettingsHost {
       progress.finish();
       for (const text of unfinished) new Notice(text);
       if (totalUnsupported > 0) new Notice(t("notice.simplified", totalUnsupported));
+      if (droppedChars > 0) new Notice(t("notice.droppedChars", droppedChars));
       const notes = themeNotes(theme, engine, look.skippedRaw !== null);
       for (const n of notes) new Notice(themeNoteText(n, getLang() === "de" ? "de" : "en"));
-      return written === null ? { status: "shared" } : { status: "saved", ...written, engine, fellBack, simplified: totalUnsupported, theme: theme.label, themeNotes: notes };
+      return written === null ? { status: "shared" } : { status: "saved", ...written, engine, fellBack, simplified: totalUnsupported, droppedChars, theme: theme.label, themeNotes: notes };
     } catch (e) {
       if (isExportCancelled(e)) return { status: "cancelled" };
       return { status: "failed", error: e, writing };
