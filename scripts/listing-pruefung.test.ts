@@ -31,7 +31,9 @@ describe('Schrift im Clip', () => {
     expect(clipPx(10, 400, 344)).toBeCloseTo(20);
   });
 
-  it('zoomt erst, wenn Fenster und Schrift nicht reichen', () => {
-    expect(STUFEN.findIndex((s) => s.zoomIn)).toBeGreaterThan(STUFEN.findIndex((s) => s.eigenesCss !== ''));
+  it('zoomt erst, wenn kein Fenster ohne Zoom reicht', () => {
+    const ersterZoom = STUFEN.findIndex((s) => s.zoomIn);
+    expect(STUFEN.slice(0, ersterZoom).map((s) => s.breite)).toEqual([1000, 880, 760]);
+    expect(STUFEN.slice(ersterZoom).every((s) => s.zoomIn)).toBe(true);
   });
 });

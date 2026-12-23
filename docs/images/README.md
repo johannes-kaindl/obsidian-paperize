@@ -153,7 +153,7 @@ State: default theme in dark, no status bar, plugin settings as shipped. The PDF
 | `callout-mobil`, `tabelle-mobil`, `aufgaben-mobil` | The vector PDF scrolled to the callout, the table, the task list. |
 | `palette-mobil` | The command palette with the one export command of the phone. |
 
-The clip needs the text of the PDF page at 26 px or more. The driver measures it and takes the first step that reaches it: a narrower window, then a larger font in the export through the setting **Custom CSS** (**Print size** only acts on the vector path), then a click on **Zoom in** as a visible part of the sequence. `export/sequenz.json` records which one was used (`eigenes_css`, `zoom_in`), the measured waiting time (`wartezeit_ms`) and the rectangles of the clicked spots in image pixels (`stellen`).
+The clip needs the text of the PDF page at 26 px or more. The driver measures it and takes the first step that reaches it: a narrower window, then a click on **Zoom in** as a visible, announced part of the sequence. The font of the export itself stays as shipped: a larger one would show what no user sees with the default settings. `export/sequenz.json` records whether it zoomed (`zoom_in`), the measured waiting time (`wartezeit_ms`) and the rectangles of the clicked spots in image pixels (`stellen`).
 
 ```bash
 npm run build && npm run shots -- --setup

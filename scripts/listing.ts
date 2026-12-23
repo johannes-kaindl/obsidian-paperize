@@ -102,11 +102,11 @@ function pdfPruefen(weg: Weg): void {
   if (befunde.length) throw new Error(`PDF (${weg}): ${befunde.join('; ')}`);
 }
 
-/** Einstellungen wie ausgeliefert, bis auf das eigene CSS der Stufe; `plain` schaltet den Desktop-Druck ab wie `shots.ts` für `degradation.png`. */
-async function einstellen(cdp: Cdp, weg: Weg, eigenesCss = ''): Promise<void> {
+/** Einstellungen wie ausgeliefert; `plain` schaltet den Desktop-Druck ab wie `shots.ts` für `degradation.png`. */
+async function einstellen(cdp: Cdp, weg: Weg): Promise<void> {
   await cdp.evaluate(`
     const p = ${P};
-    Object.assign(p.settings, { outputMode: "besideNote", filenameTemplate: "{title}", customFolder: "", openAfter: false, printProfile: "mono", theme: "", baseSizePt: null, customCss: ${JSON.stringify(eigenesCss)} });
+    Object.assign(p.settings, { outputMode: "besideNote", filenameTemplate: "{title}", customFolder: "", openAfter: false, printProfile: "mono", theme: "", baseSizePt: null, customCss: "" });
     await p.saveSettings();
     ${weg === 'plain' ? 'p.desktopPrint = null;' : 'if (!p.desktopPrint) throw new Error("der Desktop-Druck ist abgeschaltet, Obsidian neu starten");'}
     return true;
@@ -119,8 +119,8 @@ async function notizOeffnen(cdp: Cdp): Promise<boolean> {
   return true;
 }
 
-async function exportieren(cdp: Cdp, weg: Weg, eigenesCss = ''): Promise<void> {
-  await einstellen(cdp, weg, eigenesCss);
+async function exportieren(cdp: Cdp, weg: Weg): Promise<void> {
+  await einstellen(cdp, weg);
   await pdfWeg(cdp);
   if (!(await notizOeffnen(cdp))) throw new Error(`${NOTIZ} ließ sich nicht öffnen`);
   await cdp.evaluate(`app.commands.executeCommandById(${JSON.stringify(BEFEHL)}); return true;`);
@@ -270,10 +270,9 @@ const zoomKnopf = `[...document.querySelectorAll('.pdf-toolbar [aria-label="Zoom
 
 /** Erste Stufe, in der die PDF-Schrift im Clip reicht. Probiert wird mit echtem Export; reicht keine, ist der Lauf rot. */
 async function stufeWaehlen(cdp: Cdp): Promise<{ stufe: Stufe; px: number }> {
-  let css: string | null = null;
+  await exportieren(cdp, 'theme');
   const gemessen: string[] = [];
   for (const stufe of STUFEN) {
-    if (css !== stufe.eigenesCss) { css = stufe.eigenesCss; await exportieren(cdp, 'theme', css); }
     await notiz(cdp);
     await clipFenster(cdp, stufe.breite, stufe.hoehe);
     let schrift = await pdfOeffnen(cdp);
@@ -282,7 +281,7 @@ async function stufeWaehlen(cdp: Cdp): Promise<{ stufe: Stufe; px: number }> {
       schrift = await seiteBereit(cdp);
     }
     const px = clipPx(schrift, stufe.breite, stufe.hoehe);
-    gemessen.push(`${stufe.breite}×${stufe.hoehe}${stufe.eigenesCss ? ' CSS' : ''}${stufe.zoomIn ? ' Zoom' : ''}: ${px.toFixed(1)} px`);
+    gemessen.push(`${stufe.breite}×${stufe.hoehe}${stufe.zoomIn ? ' Zoom' : ''}: ${px.toFixed(1)} px`);
     console.log(`      · ${gemessen.at(-1)}`);
     if (px >= CLIP_MINDEST_PX) return { stufe, px };
   }
@@ -292,7 +291,7 @@ async function stufeWaehlen(cdp: Cdp): Promise<{ stufe: Stufe; px: number }> {
 async function sequenz(cdp: Cdp, herkunft: Herkunft): Promise<string> {
   await cdp.evaluate('window.require("electron").webFrame.setZoomFactor(1); await new Promise((r) => setTimeout(r, 500)); return true;');
   const { stufe, px } = await stufeWaehlen(cdp);
-  await einstellen(cdp, 'theme', stufe.eigenesCss);
+  await einstellen(cdp, 'theme');
   await pdfWeg(cdp);
   await notiz(cdp);
   const box = await clipFenster(cdp, stufe.breite, stufe.hoehe);
@@ -310,7 +309,7 @@ async function sequenz(cdp: Cdp, herkunft: Herkunft): Promise<string> {
   const stellen: Record<string, number[]> = {};
   const herk: Record<string, unknown> = {
     ...herkunft, license: 'AGPL-3.0-or-later', theme: 'Standard dunkel (Obsidian)', inhalt: `Fixture ${NOTIZ}`, klicks, stellen,
-    pdf_schrift_im_clip_px: Number(px.toFixed(1)), eigenes_css: stufe.eigenesCss, zoom_in: stufe.zoomIn,
+    pdf_schrift_im_clip_px: Number(px.toFixed(1)), zoom_in: stufe.zoomIn,
   };
   const klick = async (key: string, finde: string): Promise<void> => {
     const r = await cdp.evaluate<{ x: number; y: number; width: number; height: number } | null>(`const e = ${finde}; if (!e) return null; const r = e.getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: r.height };`);

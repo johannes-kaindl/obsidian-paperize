@@ -42,16 +42,15 @@ export function clipPx(schriftCssPx: number, breiteCss: number, hoeheCss: number
   return schriftCssPx * Math.min(CLIP_FENSTER.breite / breiteCss, CLIP_FENSTER.hoehe / hoeheCss);
 }
 
-export interface Stufe { breite: number; hoehe: number; eigenesCss: string; zoomIn: boolean }
-
-/** Schrift im Export über die Einstellung „Custom CSS“; „Print size“ wirkt nur auf die Vektor-Engine. */
-export const GROESSERE_SCHRIFT = '.markdown-preview-view { font-size: 19px !important; --font-text-size: 19px; }';
+export interface Stufe { breite: number; hoehe: number; zoomIn: boolean }
 
 const FENSTER: readonly (readonly [number, number])[] = [[1000, 400], [880, 352], [760, 304]];
 
-/** Reihenfolge der Versuche, bis die PDF-Schrift im Clip reicht: erst schmalere Fenster, dann größere Schrift im Export, zuletzt der sichtbare Schritt „Zoom in“. */
+/**
+ * Reihenfolge der Versuche, bis die PDF-Schrift im Clip reicht: erst schmalere Fenster, dann der sichtbare, angesagte Schritt „Zoom in“.
+ * Die Schrift im Export selbst bleibt wie ausgeliefert: eine vergrößerte sähe kein Nutzer mit Standardeinstellungen.
+ */
 export const STUFEN: readonly Stufe[] = [
-  ...FENSTER.map(([breite, hoehe]) => ({ breite, hoehe, eigenesCss: '', zoomIn: false })),
-  ...FENSTER.map(([breite, hoehe]) => ({ breite, hoehe, eigenesCss: GROESSERE_SCHRIFT, zoomIn: false })),
-  ...FENSTER.map(([breite, hoehe]) => ({ breite, hoehe, eigenesCss: '', zoomIn: true })),
+  ...FENSTER.map(([breite, hoehe]) => ({ breite, hoehe, zoomIn: false })),
+  ...FENSTER.map(([breite, hoehe]) => ({ breite, hoehe, zoomIn: true })),
 ];
