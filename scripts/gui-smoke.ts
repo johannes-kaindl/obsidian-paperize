@@ -116,8 +116,8 @@ const PUNKTE = [
   'I1 Rückfall: wirft der Druck, entsteht das PDF im einfachen Stil und die Notice sagt es',
   'I2 Abbruch: kein Rückfall, keine Datei, weder Druck-Host noch Render-Container noch Webview im DOM',
   'I3 Ältere Shell: Chromium unter 131 zeigt die Notice zu Seitenzahlen und Fußzeile, ein aktuelles Chromium nicht',
-  'J1 Mermaid am Vektor-Weg: Der Quelltext steht im PDF, die Notiz bricht nicht ab',
-  'K1 Mermaid in Callout und Zitat am Vektor-Weg: der Quelltext steht lesbar im PDF',
+  'J1 Mermaid am Vektor-Weg: Das Diagramm ist gezeichnet, die Notiz bricht nicht ab',
+  'K1 Mermaid in Callout und Zitat am Vektor-Weg: das Diagramm ist gezeichnet',
   'K2 Desktop-Weg: Mermaid in Callout und Zitat wird gezeichnet, das PNG ist eingebettet',
   'K3 Desktop-Weg: der Codeblock von Muster.md steht im PDF (Kopier-Knopf: Bild mit --keep ansehen)',
 ] as const;
@@ -189,6 +189,13 @@ async function vaultInfo(cdp: Cdp): Promise<VaultInfo> {
       name: app.vault.getName(),
     };
   `);
+}
+
+/** Die Rasterbilder eines PDFs, je Zeile die Spalten von `pdfimages -list` (Breite 3, Höhe 4). */
+function pdfBildzeilen(pfad: string): string[][] {
+  const r = spawnSync('pdfimages', ['-list', pfad], { encoding: 'utf8' });
+  if (r.status !== 0) throw new Error('pdfimages (Poppler) nicht verfügbar');
+  return r.stdout.split('\n').slice(2).map((z) => z.trim().split(/\s+/)).filter((c) => c[2] === 'image');
 }
 
 async function setSettings(cdp: Cdp, patch: Record<string, unknown>): Promise<void> {
@@ -753,7 +760,7 @@ const EINSTELLUNGEN: ReadonlyArray<readonly [bereich: string, zeilen: readonly s
   ['Content', ['Title on top', 'Show frontmatter as a metadata block', 'Page numbers', 'Running footer (title/date)']],
   ['Pagination', ['Page-break marker', 'Keep tables together', 'Repeat table header', 'Keep images together', 'Keep code blocks together', 'Heading orphan control (lines)']],
   ['Storage', ['Output destination', 'Open the PDF after export (default app)', 'Filename template']],
-  ['Appearance', ['Theme', 'Themes folder', 'Print profile', 'Custom CSS', 'Font family', 'Print size']],
+  ['Appearance', ['Theme', 'Themes folder', 'Print profile', 'Custom CSS', 'Font family', 'Print size', 'Settings layout']],
 ];
 
 /** Begrenzte Zahlenwerte bis etwa 20 Stufen: jede dieser Zeilen muss gezeichnet einen Regler tragen. */
@@ -792,7 +799,8 @@ function abweichung(ist: ReadonlyMap<string, readonly string[]>): string {
 
 async function pruefeSettings(cdp: Cdp): Promise<void> {
   console.log('\nF · Settings — Definitionen und gezeichnete Unterseiten');
-  await setSettings(cdp, { outputMode: 'nextToNote', filenameTemplate: '{title}' });
+  // Die Punkte messen die Unterseiten; Vorgabe ist seit dem wählbaren Aufbau das Sprungmenü.
+  await setSettings(cdp, { outputMode: 'nextToNote', filenameTemplate: '{title}', settingsLayout: 'pages' });
   const gesamt = EINSTELLUNGEN.reduce((n, [, z]) => n + z.length, 0);
   const sollBereiche = EINSTELLUNGEN.map(([b]) => b);
 
@@ -1014,8 +1022,7 @@ async function pruefeDesktopWeg(cdp: Cdp, vaultDir: string): Promise<void> {
     rmSync(ziel, { force: true });
   }
 
-  // J1 — misst, was der Vektor-Weg (iPhone, iPad, Rückfall) mit einem Mermaid-Diagramm tut. Die README sagte „wird markiert“; der Code
-  // (`extractCodeBlocks`) behandelt den Block wie Code. Das PDF entscheidet.
+  // J1 — misst, was der Vektor-Weg (iPhone, iPad, Rückfall) mit einem Mermaid-Diagramm tut: es wird als Bild gezeichnet. Das PDF entscheidet.
   const muster = join(vaultDir, 'Muster.pdf');
   try {
     rmSync(muster, { force: true });
@@ -1024,17 +1031,18 @@ async function pruefeDesktopWeg(cdp: Cdp, vaultDir: string): Promise<void> {
     const text = da ? pdfText(readFileSync(muster)) : '';
     const quelltext = /flowchart LR/.test(text) && /MARK-KNOTEN/.test(text);
     const platzhalter = /\[(Grafik|Graphic)\]/.test(text);
+    const bilder = da ? pdfBildzeilen(muster).length : 0;
     record(
-      'J1 Mermaid am Vektor-Weg: Der Quelltext steht im PDF, die Notiz bricht nicht ab',
-      da && quelltext,
-      da ? `Quelltext „flowchart LR“ und „MARK-KNOTEN“ ${quelltext ? 'im PDF' : 'FEHLEN'}; Platzhalter „[Grafik]“ ${platzhalter ? 'steht auch da' : 'nicht'}` : 'kein PDF',
+      'J1 Mermaid am Vektor-Weg: Das Diagramm ist gezeichnet, die Notiz bricht nicht ab',
+      da && !quelltext && !platzhalter && bilder > 0,
+      da ? `Quelltext ${quelltext ? 'STEHT im PDF' : 'nicht im PDF'} · Platzhalter „[Grafik]“ ${platzhalter ? 'STEHT da' : 'nicht'} · Bilder ${bilder}` : 'kein PDF',
     );
-  } catch (e) { unmeasured('J1 Mermaid am Vektor-Weg: Der Quelltext steht im PDF, die Notiz bricht nicht ab', (e as Error).message); }
+  } catch (e) { unmeasured('J1 Mermaid am Vektor-Weg: Das Diagramm ist gezeichnet, die Notiz bricht nicht ab', (e as Error).message); }
   finally { rmSync(muster, { force: true }); }
 }
 
 /** K — Mermaid in Callout und Zitat (Kit 0.86.0, `dom-to-ir`) und Bild im Desktop-PDF (Kit `inlineImages`).
- *  Am Vektor-Weg bleibt der Fence ein Codeblock (J1): auch im Callout und im Zitat muss der Quelltext lesbar stehen (K1).
+ *  Am Vektor-Weg wird das Diagramm seit obsidian-kit 0.164.0 als Bild gezeichnet (J1, K1).
  *  Am Desktop-Weg zeichnet Obsidian das Diagramm (`waitForMermaid`), und das Chromium-PDF trägt dessen Beschriftung als Text,
  *  nicht den Quelltext «graph LR» (K2); das PNG der Fixture (120×80, `assets/probe.png`) steht genau einmal als Rasterbild (`pdfimages`, Poppler;
  *  ein nicht geladenes Bild druckt Chromium als Symbol 14×16 und zählt nicht). `--keep`: die PDFs gehen nach `$SMOKE_KEEP_DIR`. */
@@ -1051,7 +1059,7 @@ async function pruefeMermaidRahmen(cdp: Cdp, vaultDir: string, behalten: boolean
     copyFileSync(ziel, join(dir, name));
     console.log(`  behalten: ${join(dir, name)}`);
   };
-  const K1 = 'K1 Mermaid in Callout und Zitat am Vektor-Weg: der Quelltext steht lesbar im PDF';
+  const K1 = 'K1 Mermaid in Callout und Zitat am Vektor-Weg: das Diagramm ist gezeichnet';
   const K2 = 'K2 Desktop-Weg: Mermaid in Callout und Zitat wird gezeichnet, das PNG ist eingebettet';
 
   try {
@@ -1062,10 +1070,11 @@ async function pruefeMermaidRahmen(cdp: Cdp, vaultDir: string, behalten: boolean
     else {
       const text = pdfText(readFileSync(ziel));
       const fehlt = rahmen.filter((m) => !text.includes(m));
-      const quelle = ['A[MARK-KNOTEN-A] --> B[MARK-KNOTEN-B]', 'C[MARK-KNOTEN-C] --> D[MARK-KNOTEN-D]'].filter((z) => text.includes(z));
       const kopf = text.split('graph LR').length - 1;
-      record(K1, fehlt.length === 0 && quelle.length === 2 && kopf === 2,
-        `Rahmentexte ${fehlt.length ? `FEHLEN: ${fehlt.join(', ')}` : 'alle da'} · Quellzeilen ${quelle.length}/2 · «graph LR» ${kopf}× (erwartet 2)`);
+      // Die Diagramme sind Bilder; das PNG der Fixture (120×80) zählt nicht mit.
+      const diagramme = pdfBildzeilen(ziel).filter((c) => !(c[3] === '120' && c[4] === '80')).length;
+      record(K1, fehlt.length === 0 && kopf === 0 && diagramme === 2,
+        `Rahmentexte ${fehlt.length ? `FEHLEN: ${fehlt.join(', ')}` : 'alle da'} · «graph LR» ${kopf}× (erwartet 0) · Diagrammbilder ${diagramme} (erwartet 2)`);
     }
     bewahre('Mermaid-Rahmen-Vektor.pdf');
   } catch (e) { unmeasured(K1, (e as Error).message); }
