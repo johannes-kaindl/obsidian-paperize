@@ -131,6 +131,25 @@ async function exportieren(cdp: Cdp, weg: Weg): Promise<void> {
 }
 
 /**
+ * Seitenseitig: das erste Textstück der PDF-Zeile, in der `anker` steht. Obsidians Viewer (1.15.1) zerlegt die Textebene in Stücke von ein paar Zeichen
+ * (`.textLayerNode`), ein Wort steht also in keinem einzelnen Element. Eine Zeile sind aufeinanderfolgende Stücke mit gleicher Oberkante.
+ */
+const ZEILE_JS = `const zeileMit = (wurzel, anker) => {
+  const zeilen = [];
+  for (const s of wurzel?.querySelectorAll(".textLayer .textLayerNode") ?? []) {
+    const r = s.getBoundingClientRect();
+    if (!(r.height > 1)) continue;
+    const z = zeilen.at(-1);
+    if (z && z.ebene === s.closest(".textLayer") && Math.abs(z.oben - r.top) < r.height / 2) { z.text += s.textContent; z.stuecke.push(s); }
+    else zeilen.push({ ebene: s.closest(".textLayer"), oben: r.top, text: s.textContent, stuecke: [s] });
+  }
+  const z = zeilen.find((x) => x.text.includes(anker));
+  if (!z) return null;
+  let bis = 0;
+  return z.stuecke.find((s) => (bis += s.textContent.length) > z.text.indexOf(anker));
+};`;
+
+/**
  * Wartet auf die gezeichnete, weiße Seite und markiert den Beispielsatz in der Textebene. Deren Zeilenhöhe ist die Schriftgröße auf dem Schirm;
  * sie steht danach als `font-size` an der (durchsichtigen) Markierung, damit die gemeinsame Messung genau sie liest.
  */
@@ -138,13 +157,17 @@ async function seiteBereit(cdp: Cdp): Promise<number> {
   const px = await pollUntil<number>(cdp, `
     const wurzel = app.workspace.getMostRecentLeaf(app.workspace.rootSplit)?.view?.containerEl;
     const flaeche = [...(wurzel?.querySelectorAll("canvas") ?? [])].find((c) => c.width > 50 && c.getBoundingClientRect().width > 50);
-    const span = [...(wurzel?.querySelectorAll(".textLayer span") ?? [])].find((s) => s.textContent.includes(${JSON.stringify(SATZ.split(' ')[0])}));
+    ${ZEILE_JS}
+    const span = wurzel?.querySelector("[data-listing-satz]") ?? zeileMit(wurzel, ${JSON.stringify(SATZ.split(' ')[0])});
     if (!flaeche || !span) return null;
     const ecke = flaeche.getContext("2d")?.getImageData(4, 4, 1, 1).data;
     if (!ecke || ecke[3] === 0 || ecke[0] < 240 || ecke[1] < 240 || ecke[2] < 240) return null;
-    const hoehe = Number(span.getAttribute("data-listing-satz")) || span.getBoundingClientRect().height;
+    // Erst die Größe des Viewers zurückgeben, dann messen: nach „Zoom in“ lebt dasselbe Stück weiter und ist höher.
+    if (span.dataset.listingVorher !== undefined) span.style.fontSize = span.dataset.listingVorher;
+    const hoehe = span.getBoundingClientRect().height;
     if (!(hoehe > 1)) return null;
-    span.setAttribute("data-listing-satz", String(hoehe));
+    span.dataset.listingVorher = span.style.fontSize;
+    span.setAttribute("data-listing-satz", "");
     span.style.fontSize = hoehe + "px";
     return hoehe;
   `, 20_000, 400);
@@ -169,7 +192,8 @@ async function pdfOeffnen(cdp: Cdp): Promise<number> {
 async function zeigeZeile(cdp: Cdp, anker: string): Promise<void> {
   const sichtbar = await cdp.evaluate<boolean>(`
     const view = app.workspace.getMostRecentLeaf(app.workspace.rootSplit).view;
-    const finde = () => [...view.containerEl.querySelectorAll(".textLayer span")].find((s) => s.textContent.includes(${JSON.stringify(anker)}));
+    ${ZEILE_JS}
+    const finde = () => zeileMit(view.containerEl, ${JSON.stringify(anker)});
     const span = finde();
     if (!span) return false;
     let e = span.parentElement;
