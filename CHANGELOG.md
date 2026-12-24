@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.12.4] — 2026-12-24
+
 ### Fixed
 
 - The diagram zoom buttons of Obsidian 1.16.2 no longer appear in the PDF.
