@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+### Added
+
+- On a computer, a Mermaid diagram that would be too small to read on one page is printed in several overlapping parts, with a dashed edge where it goes on and a count (“2/4”).
+- After a PDF printed through the browser engine, a notice says how many images could not be loaded.
+- A theme file of yours that refers to something outside (`@import`, a foreign `url()`) is reported, with the lines. Installed Obsidian themes are not reported.
+
+### Changed
+
+- If `data.json` is there but cannot be read (half written, empty, damaged), the plugin does not start instead of running with default settings. The file stays as it is, and a notice offers to start over.
+
+### Fixed
+
+- A note embedded in a list item or in a line of text is printed in full. Until now everything below a height of 4000 pixels was missing without a message.
+- A note with a wide Mermaid diagram is no longer printed smaller as a whole.
+- On iPhone, iPad and in the fallback on the desktop, a code block below a list item came out as a placeholder word instead of the code. It is now a code box of its own.
+- Rare losses of settings are closed: changes made on a new device that receives a damaged `data.json` are no longer overwritten without a notice.
+
 ## [0.12.4] — 2026-12-24
 
 ### Fixed
