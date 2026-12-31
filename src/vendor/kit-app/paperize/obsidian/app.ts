@@ -1,4 +1,4 @@
-// vendored from obsidian-kit@0.164.2, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
+// vendored from obsidian-kit@0.174.0, src/apps/paperize/obsidian/app.ts — do not hand-edit; re-vendor via tools/sync-kit.sh
 // Paperize — der Ablauf (Welle 40, Umzugs-Pilot; gehoben aus obsidian-paperize@0.6.2 `src/obsidian/main.ts` und `output.ts`): aktive Notiz lesen, Ziel auflösen, bei Bedarf fragen, Fortschritt zeigen, rendern (Desktop-Druck oder Vektor),
 // schreiben. Die Wege selbst sind das Kit-Modul `note-pdf-export`; hier steht, was Paperize darüber legt.
 //
@@ -115,14 +115,14 @@ export interface SavedPdf {
   themeNotes: ThemeNote[];
 }
 
-/** `skipped`: der Text eines Themes blieb draußen, weil er etwas laden würde. */
+/** `skipped`: der Text eines Themes blieb draußen, weil er etwas laden würde. Er geht vor `theme-file`: hier fehlt der ganze Text, nicht nur die Stelle. */
 export type ThemeNote = ExportThemeProblem | { kind: "skipped"; label: string };
 
 /** Welche Befunde für den Weg gelten: am Desktop liefert das CSS des Dokuments oder der rohe Theme-Text die Farben, ein fehlendes Wertepaar ist dort keine Meldung.
  *  Nicht über `hasColors` von `readExportTheme`: das Theme wird vor dem Rendern gelesen, der Weg steht erst danach fest, und nach dem Rückfall auf die Vektor-Engine gilt der Befund. */
 function themeNotes(theme: ExportTheme, engine: ExportEngine, skipped: boolean): ThemeNote[] {
   if (engine === "plain") return theme.problems;
-  return [...theme.problems.filter((p) => p.kind !== "no-colors"), ...(skipped ? [{ kind: "skipped" as const, label: theme.label }] : [])];
+  return [...theme.problems.filter((p) => p.kind !== "no-colors" && !(skipped && p.kind === "theme-file")), ...(skipped ? [{ kind: "skipped" as const, label: theme.label }] : [])];
 }
 
 export type ExportOutcome =
@@ -222,6 +222,7 @@ export class PaperizeApp implements PaperizeSettingsHost {
       let bytes: Uint8Array | null = null;
       let totalUnsupported = 0;
       let droppedChars = 0;
+      let missingImages = 0;
       let fellBack = false;
       const unfinished = new Set<string>();
       const warn: NotePdfWarn = (message, detail) => {
@@ -232,13 +233,14 @@ export class PaperizeApp implements PaperizeSettingsHost {
       if (this.desktopPrint && isDesktopPrintAvailable()) {
         this.noticeOldShell(s);
         try {
-          bytes = await renderDesktopNotePdf({ app: this.app, file, body, title, profile: options.profile, settings: engineSettings, dateStr, checkpoint, print: this.desktopPrint, theme: look.desktop, warn });
+          bytes = await renderDesktopNotePdf({ app: this.app, file, body, title, profile: options.profile, settings: engineSettings, dateStr, checkpoint, print: this.desktopPrint, theme: look.desktop, warn, onMissingImages: (count) => { missingImages = count; } });
         } catch (e) {
           if (isExportCancelled(e) || (e instanceof PrintToPdfError && e.kind === "aborted")) throw e;
           console.warn("Paperize: desktop print path failed, using the plain style", e);
           new Notice(t("notice.desktopFallback"));
           fellBack = true;
           unfinished.clear(); // das PDF kommt aus dem anderen Weg
+          missingImages = 0;
         }
       }
       const engine: ExportEngine = bytes ? "theme" : "plain";
@@ -256,6 +258,7 @@ export class PaperizeApp implements PaperizeSettingsHost {
       progress.finish();
       for (const text of unfinished) new Notice(text);
       if (totalUnsupported > 0) new Notice(t("notice.simplified", totalUnsupported));
+      if (missingImages > 0) new Notice(t("notice.missingImages", missingImages));
       if (droppedChars > 0) new Notice(t("notice.droppedChars", droppedChars));
       const notes = themeNotes(theme, engine, look.skippedRaw !== null);
       for (const n of notes) new Notice(themeNoteText(n, getLang() === "de" ? "de" : "en"));

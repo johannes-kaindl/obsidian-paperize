@@ -1,10 +1,10 @@
 {
   "sources": {
     "obsidian-kit": {
-      "ref": "0.164.2"
+      "ref": "0.174.0"
     },
     "code-kit": {
-      "ref": "0.135.0"
+      "ref": "0.153.0"
     }
   },
   "targets": [
@@ -29,7 +29,12 @@
         "mermaid-wait",
         "frontmatter",
         "output-target",
-        "link-target"
+        "link-target",
+        "parked-address",
+        "quiet-code",
+        "quiet-marks",
+        "quiet-note",
+        "quiet-places"
       ],
       "rewrite": [
         [
@@ -67,7 +72,13 @@
         "list-summary",
         "string-list",
         "validate-input",
-        "svg-size"
+        "svg-size",
+        "kept-lines",
+        "plan-tiles",
+        "quiet-text",
+        "read-value",
+        "sha256",
+        "word-diff"
       ]
     },
     {
@@ -94,7 +105,15 @@
         "mermaid-svg",
         "raster-canvas",
         "rasterize-svg",
-        "document-sheets"
+        "document-sheets",
+        "foreign-note",
+        "plugin-dir",
+        "print-diagrams",
+        "render-remote-bases",
+        "render-remote-block",
+        "render-remote-embeds",
+        "render-remote-math",
+        "settings-file-notices"
       ],
       "rewrite": [
         [
@@ -118,7 +137,9 @@
       "modules": [
         "collect-css",
         "macrotask-pause",
-        "svg-guard"
+        "svg-guard",
+        "leave-tree",
+        "remote-resources"
       ],
       "rewrite": [
         [
