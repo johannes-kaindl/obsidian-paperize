@@ -4,6 +4,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.13.0] — 2026-12-31
+
 ### Added
 
 - On a computer, a Mermaid diagram that would be too small to read on one page is printed in several overlapping parts, with a dashed edge where it goes on and a count (“2/4”).
